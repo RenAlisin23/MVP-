@@ -6,7 +6,7 @@ from datetime import datetime
 from pathlib import Path
 
 CANALES = {"llamada", "whatsapp", "sms", "correo"}
-RESULTADOS = {"no_contesto", "contesto", "interesado", "no_interesado", "cerrado"}
+RESULTADOS = {"enviado", "no_contesto", "contesto", "interesado", "no_interesado", "cerrado"}
 MAX_NOTA = 500
 
 RUTA = Path(__file__).resolve().parent / "datos" / "contactos.db"

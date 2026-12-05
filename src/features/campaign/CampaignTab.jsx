@@ -81,7 +81,6 @@ export default function CampaignTab({ rows, campaign, pool, corte, settings, onS
         />
         <ClientAdvisor
           client={activeClient}
-          fullHistory={activeClient ? contacts.fullHistory.get(activeClient.ID_REGISTRO) : []}
           history={activeClient ? contacts.history.get(activeClient.ID_REGISTRO) : []}
           key={activeClient?.ID_REGISTRO ?? 'vacio'}
           onCancel={contacts.cancel}

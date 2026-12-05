@@ -21,7 +21,7 @@ function Fact({ label, value, className = 'text-slate-800' }) {
 }
 
 // key={cliente} desde el padre: al cambiar de cliente se reinicia el estado local
-export default function ClientAdvisor({ client, reasons, history, fullHistory, onRegister, onCancel }) {
+export default function ClientAdvisor({ client, reasons, history, onRegister, onCancel }) {
   const [objection, setObjection] = useState('')
   const [copyMessage, setCopyMessage] = useState('')
 
@@ -108,7 +108,7 @@ export default function ClientAdvisor({ client, reasons, history, fullHistory, o
         {objection && <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{getObjectionReply(client, objection)}</p>}
       </div>
 
-      <ContactLog clientId={client.ID_REGISTRO} history={fullHistory} onCancel={onCancel} onRegister={onRegister} />
+      <ContactLog clientId={client.ID_REGISTRO} history={history} message={getScript(client)} onCancel={onCancel} onRegister={onRegister} />
 
       <AgentChat client={client} history={history} reasons={reasons} />
     </article>

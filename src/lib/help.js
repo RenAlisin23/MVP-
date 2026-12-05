@@ -13,7 +13,7 @@ export const HELP = {
   facts: 'Datos del cliente tomados de la cartera del mes. Capacidad de pago: Rojo si tiene mala calificación, atrasos de más de 30 días o una cuota mayor al 50 % de su ingreso; Ámbar si hay señales menores.',
   script: 'Texto sugerido para abrir la llamada, armado con el producto, monto, plazo y tasa del cliente.',
   objections: 'Respuestas sugeridas a las objeciones más comunes.',
-  contact: 'Registra cada intento: canal y resultado. La última respuesta vigente ajusta la probabilidad: interesado la sube, no le interesa la baja, crédito cerrado la lleva a 100 %. Si te equivocas, anula el registro: queda tachado en el historial y deja de contar.',
+  contact: 'Registra cada intento: canal y resultado. La última respuesta vigente ajusta la probabilidad: interesado la sube, no le interesa la baja, crédito cerrado la lleva a 100 %. WhatsApp y Correo abren el mensaje listo para enviar y registran el envío. Si te equivocas o no llegaste a enviarlo, anula el registro: desaparece del historial y deja de contar.',
   agent: 'Asistente con IA (Claude) que responde usando solo la ficha, el porqué y el historial de este cliente. Puede tardar unos segundos.',
   assumptions: 'Valores del banco para estimar la rentabilidad: cuánto cuesta cada contacto y qué margen neto deja cada sol prestado.',
   expectedCredits: 'Suma de las probabilidades de los clientes en campaña: cuántos créditos se esperan si se les contacta. Se compara con contactar a la misma cantidad de clientes elegidos al azar.',
