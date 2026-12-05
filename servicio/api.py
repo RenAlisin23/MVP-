@@ -67,25 +67,29 @@ def ficha_crm(d):
     }, index=d.index)
 
 
-def puntuar(crudo, n_factores=3, con_crm=False):
+def puntuar(crudo, n_factores=3, con_crm=False, explicar=None):
+    """explicar=N: factores solo para los N de mayor probabilidad (pred_contrib es lo lento)."""
     df = preparar(crudo, META["categorias"])
     X = df[FEATURES]
     prob = BOOSTER.predict(X)
-    if n_factores:  # contribución de cada variable (log-odds); es lo más lento
-        aporte = BOOSTER.predict(X, pred_contrib=True)[:, :-1]
+    filas = np.argsort(-prob)[:explicar] if explicar else np.arange(len(df))
+    aporte = {}
+    if n_factores and len(filas):  # contribución de cada variable (log-odds)
+        aporte = dict(zip(filas, BOOSTER.predict(X.iloc[filas], pred_contrib=True)[:, :-1]))
     crm = ficha_crm(df).to_dict("records") if con_crm else None
     ids = crudo["ID_REGISTRO"].astype(str).tolist() if "ID_REGISTRO" in crudo else [str(i) for i in range(len(df))]
     salida = []
     for i in range(len(df)):
-        top = np.argsort(-np.abs(aporte[i]))[:n_factores] if n_factores else []
+        a = aporte.get(i)
+        top = np.argsort(-np.abs(a))[:n_factores] if a is not None else []
         salida.append({
             "ID_REGISTRO": ids[i],
             "probabilidad": round(float(prob[i]), 6),
             "segmento": segmento(prob[i]),
             "factores": [{"variable": FEATURES[j], "nombre": NOMBRES.get(FEATURES[j], FEATURES[j]),
                           "valor": None if pd.isna(X.iat[i, j]) else str(X.iat[i, j]),
-                          "efecto": "sube" if aporte[i, j] > 0 else "baja",
-                          "peso": round(float(aporte[i, j]), 4)} for j in top],
+                          "efecto": "sube" if a[j] > 0 else "baja",
+                          "peso": round(float(a[j]), 4)} for j in top],
         })
         if con_crm:
             salida[-1]["crm"] = {"ID_REGISTRO": ids[i], **crm[i]}
@@ -133,6 +137,7 @@ class Handler(BaseHTTPRequestHandler):
             q = parse_qs(url.query)
             n = min(max(int(q.get("factores", ["3"])[0]), 0), 10)
             con_crm = q.get("crm", ["0"])[0] == "1"
+            explicar = int(q["explicar"][0]) if "explicar" in q else None
             if url.path == "/predecir":
                 datos = json.loads(cuerpo)
                 filas = datos.get("clientes", datos) if isinstance(datos, dict) else datos
@@ -144,7 +149,7 @@ class Handler(BaseHTTPRequestHandler):
             falta = faltantes(crudo)
             if falta:
                 return self._enviar(400, {"error": "faltan columnas", "columnas": falta})
-            salida = sorted(puntuar(crudo, n, con_crm), key=lambda s: -s["probabilidad"])
+            salida = sorted(puntuar(crudo, n, con_crm, explicar), key=lambda s: -s["probabilidad"])
             self._enviar(200, {"resumen": resumen(salida), "clientes": salida})
         except (ValueError, json.JSONDecodeError, pd.errors.ParserError) as e:
             self._enviar(400, {"error": str(e)})

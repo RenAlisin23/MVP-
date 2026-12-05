@@ -43,10 +43,12 @@ const PREDICTION_COLUMNS = ['ID_REGISTRO', 'PROBABILIDAD']
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 
 // Cartera cruda (columnas del reto) -> probabilidades del modelo de servicio/api.py
+const TOP_EXPLICADOS = 50
+
 async function scoreWithModel(file) {
   let response
   try {
-    response = await fetch(`${API_URL}/predecir-csv?factores=0&crm=1`, {
+    response = await fetch(`${API_URL}/predecir-csv?factores=3&explicar=${TOP_EXPLICADOS}&crm=1`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/csv' },
       body: file,
@@ -61,8 +63,100 @@ async function scoreWithModel(file) {
   }
   return {
     predictions: data.clientes.map((row) => ({ ID_REGISTRO: row.ID_REGISTRO, PROBABILIDAD: row.probabilidad })),
-    crm: data.clientes.map((row) => row.crm),
+    crm: data.clientes.every((row) => row.crm) ? data.clientes.map((row) => row.crm) : null,
+    model: { resumen: data.resumen, top: data.clientes.slice(0, TOP_EXPLICADOS) },
   }
+}
+
+const SEGMENT_STYLE = {
+  alta: 'bg-teal-50 text-teal-800',
+  media: 'bg-amber-50 text-amber-800',
+  baja: 'bg-slate-100 text-slate-600',
+}
+
+function ModelPanel({ result, onDownload }) {
+  if (!result) {
+    return (
+      <section className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
+        Sube la cartera del mes en <strong>1. Predicciones</strong> (mismas columnas que prueba.csv).
+        El modelo calcula la probabilidad de cada cliente y los ordena por prioridad de contacto.
+        <span className="mt-2 block text-xs">Servicio del modelo: {API_URL}</span>
+      </section>
+    )
+  }
+  const { resumen, top } = result
+  const cards = [
+    ['Clientes puntuados', numberFormat.format(resumen.clientes)],
+    ['Créditos esperados el próximo mes', numberFormat.format(resumen.esperados)],
+    ['Prioridad alta (20 % con mayor probabilidad)', numberFormat.format(resumen.segmento_alta)],
+    ['Prioridad media / baja', `${numberFormat.format(resumen.segmento_media)} / ${numberFormat.format(resumen.segmento_baja)}`],
+  ]
+  return (
+    <div className="space-y-5">
+      <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold tracking-tight text-slate-800">Modelo de propensión a nuevo crédito</h2>
+            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">
+              Probabilidad de que cada cliente tome un nuevo crédito el próximo mes, calculada por el modelo
+              (LightGBM). La lista está ordenada: a quién contactar primero.
+            </p>
+          </div>
+          <button className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800" onClick={onDownload} type="button">
+            <ArrowDownToLine aria-hidden="true" size={16} /> Descargar probabilidades (.csv)
+          </button>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {cards.map(([label, value]) => (
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3" key={label}>
+              <p className="text-xs text-slate-500">{label}</p>
+              <p className="mt-1 text-xl font-bold text-slate-800">{value}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="bg-slate-50 text-xs text-slate-500">
+            <tr>
+              <th className="px-4 py-3">#</th>
+              <th className="px-4 py-3">Cliente</th>
+              <th className="px-4 py-3">Probabilidad</th>
+              <th className="px-4 py-3">Prioridad</th>
+              <th className="px-4 py-3">Por qué (lo que más pesó en su puntaje)</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {top.map((row, index) => (
+              <tr key={row.ID_REGISTRO}>
+                <td className="px-4 py-3 text-slate-400">{index + 1}</td>
+                <td className="px-4 py-3 font-semibold text-slate-800">{row.ID_REGISTRO}</td>
+                <td className="px-4 py-3">
+                  <div className="flex items-center gap-2">
+                    <div className="h-2 w-24 rounded-full bg-slate-100">
+                      <div className="h-2 rounded-full bg-teal-600" style={{ width: `${row.probabilidad * 100}%` }} />
+                    </div>
+                    <span className="font-semibold text-slate-700">{(row.probabilidad * 100).toFixed(1)}%</span>
+                  </div>
+                </td>
+                <td className="px-4 py-3">
+                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${SEGMENT_STYLE[row.segmento]}`}>{row.segmento}</span>
+                </td>
+                <td className="px-4 py-3 text-xs text-slate-600">
+                  {row.factores?.length
+                    ? row.factores.map((f) => `${f.nombre} ${f.efecto === 'sube' ? '↑' : '↓'}`).join(' · ')
+                    : '—'}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="px-4 py-3 text-xs text-slate-500">
+          Se muestran los {top.length} primeros. La descarga trae a todos los clientes con su probabilidad.
+        </p>
+      </section>
+    </div>
+  )
 }
 const CRM_COLUMNS = [
   'ID_REGISTRO',
@@ -302,6 +396,7 @@ function UploadCard({ label, description, status, error, onChange }) {
 
 function App() {
   const [predictions, setPredictions] = useState(null)
+  const [modelResult, setModelResult] = useState(null)
   const [crm, setCrm] = useState(null)
   const [uploadStatus, setUploadStatus] = useState({ predictions: '', crm: '' })
   const [uploadErrors, setUploadErrors] = useState({ predictions: '', crm: '' })
@@ -318,7 +413,7 @@ function App() {
   const [activeId, setActiveId] = useState('')
   const [objection, setObjection] = useState('')
   const [copyMessage, setCopyMessage] = useState('')
-  const [activeTab, setActiveTab] = useState('command')
+  const [activeTab, setActiveTab] = useState('model')
   const [offerRate, setOfferRate] = useState(18)
   const [agentQuestion, setAgentQuestion] = useState('')
   const [agentAnswer, setAgentAnswer] = useState('')
@@ -487,8 +582,10 @@ function App() {
         const scored = await scoreWithModel(file)
         if (!scored.predictions.length) throw new Error(`${fileLabel}: el archivo no contiene registros.`)
         setPredictions(scored.predictions)
+        setModelResult(scored.model)
+        setActiveTab('model')
         setUploadStatus((current) => ({ ...current, predictions: `${scored.predictions.length} registros puntuados por el modelo` }))
-        if (!crm) {  // sin CRM propio: ficha armada con los datos de la cartera
+        if (!crm && scored.crm) {  // sin CRM propio: ficha armada con los datos de la cartera
           setCrm(scored.crm)
           setUploadStatus((current) => ({ ...current, crm: 'Ficha armada desde la cartera' }))
         }
@@ -560,6 +657,7 @@ function App() {
 
   function resetMonthlyCut() {
     setPredictions(null)
+    setModelResult(null)
     setCrm(null)
     setUploadStatus({ predictions: '', crm: '' })
     setUploadErrors({ predictions: '', crm: '' })
@@ -586,6 +684,15 @@ function App() {
     event.preventDefault()
     if (!activeClient || !agentQuestion.trim()) return
     setAgentAnswer(getAgentReply(activeClient, agentQuestion.trim()))
+  }
+
+  function downloadScores() {
+    const csv = Papa.unparse(predictions.map((row) => ({ ID_REGISTRO: row.ID_REGISTRO, PROBABILIDAD: row.PROBABILIDAD })))
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+    link.download = 'probabilidades_modelo.csv'
+    link.click()
+    URL.revokeObjectURL(link.href)
   }
 
   function exportCampaign() {
@@ -689,6 +796,18 @@ function App() {
       <nav aria-label="Secciones ejecutivas" className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1600px] gap-2 overflow-x-auto px-4 sm:px-6 lg:px-8" role="tablist">
           <button
+            aria-controls="panel-model"
+            aria-selected={activeTab === 'model'}
+            className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition ${activeTab === 'model' ? 'border-teal-700 text-teal-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+            id="tab-model"
+            onClick={() => setActiveTab('model')}
+            role="tab"
+            type="button"
+          >
+            <Sparkles aria-hidden="true" size={17} />
+            Modelo de Propensión
+          </button>
+          <button
             aria-controls="panel-command"
             aria-selected={activeTab === 'command'}
             className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition ${activeTab === 'command' ? 'border-teal-700 text-teal-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
@@ -742,7 +861,11 @@ function App() {
           </div>
         )}
 
-        {activeTab === 'command' ? (
+        {activeTab === 'model' ? (
+          <div aria-labelledby="tab-model" id="panel-model" role="tabpanel">
+            <ModelPanel onDownload={downloadScores} result={modelResult} />
+          </div>
+        ) : activeTab === 'command' ? (
           <div aria-labelledby="tab-command" className="space-y-5" id="panel-command" role="tabpanel">
         <section aria-label="Controles financieros y filtros" className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
           <div className="mb-4 flex items-center gap-2">
