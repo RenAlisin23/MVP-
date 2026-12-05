@@ -86,6 +86,19 @@ export function gainBy(campaign, key) {
   return [...totals].map(([grupo, ganancia]) => ({ grupo, ganancia })).sort((a, b) => b.ganancia - a.ganancia)
 }
 
+// Ganancia esperada por perfil y producto (bloques del treemap), de mayor a menor
+export function gainByProfileProduct(campaign) {
+  const totals = new Map()
+  for (const row of campaign) {
+    const key = `${row.PERFIL}|${row.PRODUCTO_SUGERIDO}`
+    const block = totals.get(key) ?? { perfil: row.PERFIL, name: row.PRODUCTO_SUGERIDO, size: 0, clientes: 0 }
+    block.size += row.GANANCIA_ESPERADA
+    block.clientes += 1
+    totals.set(key, block)
+  }
+  return [...totals.values()].filter((block) => block.size > 0).sort((a, b) => b.size - a.size)
+}
+
 export function probabilityDistribution(rows) {
   const bins = Array.from({ length: 10 }, (_, i) => ({ rango: `${i * 10}–${(i + 1) * 10}%`, clientes: 0 }))
   for (const row of rows) bins[Math.min(9, Math.floor(row.PROB_MODELO * 10))].clientes += 1

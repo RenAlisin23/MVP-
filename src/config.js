@@ -1,4 +1,5 @@
-export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+// '/api' lo reenvía Vite al servicio (vite.config.js): el celular solo necesita llegar al puerto de la app
+export const API_URL = import.meta.env.VITE_API_URL || '/api'
 
 // Tasa real de nuevo crédito en agosto 2025, último mes con resultado conocido: línea base "llamar al azar"
 export const BASE_CONVERSION_RATE = 0.1936

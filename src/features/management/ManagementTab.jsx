@@ -6,6 +6,7 @@ import KpiCard from '../../components/KpiCard'
 import { contactFunnel } from '../../domain/contacts'
 import { currency, formatPct, integerFormat, numberFormat } from '../../lib/format'
 import CampaignCharts from './CampaignCharts'
+import GainTreemap from './GainTreemap'
 import PaymentSimulator from './PaymentSimulator'
 import InfoTip from '../../components/InfoTip'
 import { HELP } from '../../lib/help'
@@ -13,7 +14,7 @@ import { HELP } from '../../lib/help'
 const inputClass = 'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100'
 const average = (rows, key) => (rows.length ? rows.reduce((total, row) => total + (row[key] ?? 0), 0) / rows.length : 0)
 
-export default function ManagementTab({ campaign, metrics, curve, gainByProfile, settings, onSettings, records }) {
+export default function ManagementTab({ campaign, metrics, curve, gainByProfile, gainBlocks, settings, onSettings, records }) {
   const { chart } = useTheme()
   const funnel = useMemo(() => contactFunnel(records), [records])
   const simulatorDefaults = useMemo(() => ({
@@ -37,12 +38,14 @@ export default function ManagementTab({ campaign, metrics, curve, gainByProfile,
         </label>
       </section>
 
-      <section aria-label="Resultados esperados" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section aria-label="Resultados esperados" className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard detail={`${numberFormat.format(metrics.baselineCredits)} si se contactara al azar`} help={HELP.expectedCredits} icon={BadgeCheck} label="Créditos esperados" tone="slate" value={numberFormat.format(metrics.expectedCredits)} />
         <KpiCard detail="Frente a contactar al azar" help={HELP.extraGain} icon={ArrowUpRight} label="Ganancia extra" tone={metrics.extraGain >= 0 ? 'green' : 'red'} value={currency.format(metrics.extraGain)} />
         <KpiCard detail={`Ya descontados ${currency.format(campaign.length * settings.contactCost)} de contacto`} help={HELP.netProfit} icon={CircleDollarSign} label="Utilidad neta" value={currency.format(metrics.modelUtility)} />
         <KpiCard detail={`Promedio de ${integerFormat.format(campaign.length)} clientes en campaña`} help={HELP.avgAmount} icon={HandCoins} label="Monto sugerido" tone="slate" value={currency.format(metrics.averageTicket)} />
       </section>
+
+      <GainTreemap blocks={gainBlocks} />
 
       <CampaignCharts curve={curve} gainByProfile={gainByProfile} />
 
@@ -52,7 +55,7 @@ export default function ManagementTab({ campaign, metrics, curve, gainByProfile,
             <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">Gestión de contactos <InfoTip text={HELP.funnel} /></h2>
             <p className="mt-1 text-xs text-slate-500">Según lo registrado por los asesores (último resultado de cada cliente)</p>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <KpiCard icon={PhoneCall} label="Contactados" tone="slate" value={integerFormat.format(funnel.contacted)} />
             <KpiCard detail={funnel.contacted ? `${formatPct(funnel.answered / funnel.contacted)} de los contactados` : null} icon={MessageSquareReply} label="Respondieron" tone="slate" value={integerFormat.format(funnel.answered)} />
             <KpiCard icon={ThumbsUp} label="Interesados" tone="amber" value={integerFormat.format(funnel.interested)} />

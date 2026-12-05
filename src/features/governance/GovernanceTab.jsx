@@ -25,7 +25,7 @@ export default function GovernanceTab({ rows, summary, excludeRed }) {
 
   return (
     <div className="space-y-5">
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard detail={`Alta ${integerFormat.format(summary.segmento_alta)} · media ${integerFormat.format(summary.segmento_media)} · baja ${integerFormat.format(summary.segmento_baja)}`} help={HELP.evaluated} icon={Database} label="Clientes evaluados" tone="slate" value={integerFormat.format(summary.clientes)} />
         <KpiCard detail={`Probabilidad media ${formatPct(meanProbability)} · tasa real de agosto ${formatPct(BASE_CONVERSION_RATE)}`} help={HELP.monthExpected} icon={Gauge} label="Créditos esperados el próximo mes" value={numberFormat.format(summary.esperados)} />
         <KpiCard detail={excludeRed ? 'Fuera de la campaña' : 'Exclusión desactivada en la campaña'} help={HELP.red} icon={ShieldAlert} label="Capacidad de pago en rojo" tone="red" value={integerFormat.format(red.length)} />

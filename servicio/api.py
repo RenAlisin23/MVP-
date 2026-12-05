@@ -4,6 +4,7 @@ POST /cartera    CSV del mes (columnas del reto) -> {corte, resumen, columnas, f
 POST /razones    {"corte": "...", "ids": [...]}  -> {"razones": {id: [frases]}}  (se calcula solo para esos ids)
 POST /predecir   JSON {"clientes": [...]}        -> igual que /cartera, con razones incluidas (pocos clientes)
 GET  /contactos   historial de contactos;  POST /contactos {"cliente","canal","resultado","nota"} agrega uno
+POST /demo        cartera de demostración (datos/demo.csv), misma respuesta que /cartera
 POST /contactos/anular {"id"}  marca un registro equivocado como anulado (no se borra)
 POST /agente     {"pregunta", "cliente", "razones", "historial"} -> {"respuesta"}  (Claude Code de esta PC)
 GET  /salud, /modelo
@@ -21,6 +22,7 @@ META = json.loads((AQUI / "modelo" / "meta.json").read_text(encoding="utf-8"))
 BOOSTER = lgb.Booster(model_file=str(AQUI / "modelo" / "lgbm.txt"))
 FEATURES = META["features"]
 MAX_BYTES = 60 * 1024 * 1024
+DEMO = AQUI / "datos" / "demo.csv"  # muestra de clientes para la demostración (fuera de git)
 MAX_IDS = 500
 CORTES_EN_MEMORIA = 2  # shortcut: cortes en RAM del proceso; con varios servidores o reinicios, pasar a Redis/disco
 
@@ -141,6 +143,10 @@ class Handler(BaseHTTPRequestHandler):
                 pedido = json.loads(cuerpo)
                 return self._enviar(201, contactos.registrar(pedido.get("cliente"), pedido.get("canal"),
                                                              pedido.get("resultado"), pedido.get("nota", "")))
+            if ruta == "/demo":
+                if not DEMO.exists():
+                    return self._enviar(404, {"error": "no hay datos de demostración en este servicio"})
+                ruta, cuerpo = "/cartera", DEMO.read_bytes()
             if ruta not in ("/cartera", "/predecir"):
                 return self._enviar(404, {"error": "ruta no existe"})
             crudo = leer_tabla(ruta, cuerpo)

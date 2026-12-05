@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 :root {
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif;
+  -webkit-font-smoothing: antialiased;
   --page: #f4f6f9;
   color-scheme: light;
 }
@@ -8,6 +10,8 @@
 /* Modo oscuro: se reemplaza la paleta en un solo lugar; los componentes no cambian sus clases.
    white = fondo de tarjetas; la escala slate se invierte (texto claro, bordes y rellenos oscuros);
    los tonos de estado pasan a fondos oscuros con texto claro. */
+html { scroll-padding-top: 7rem; }
+
 .dark {
   color-scheme: dark;
   --page: #0b1120;

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { campaignMetrics, campaignSize, filterPool, gainBy, profitCurve } from '../domain/campaign'
+import { campaignMetrics, campaignSize, filterPool, gainBy, gainByProfileProduct, profitCurve } from '../domain/campaign'
 
 // Campaña del mes: elegibles según filtros, los que caben en la capacidad e indicadores
 export function useCampaign(rows, settings) {
@@ -8,5 +8,6 @@ export function useCampaign(rows, settings) {
   const metrics = useMemo(() => campaignMetrics(campaign, pool, settings), [campaign, pool, settings])
   const curve = useMemo(() => profitCurve(pool, settings), [pool, settings])
   const gainByProfile = useMemo(() => gainBy(campaign, 'PERFIL'), [campaign])
-  return { pool, campaign, metrics, curve, gainByProfile }
+  const gainBlocks = useMemo(() => gainByProfileProduct(campaign), [campaign])
+  return { pool, campaign, metrics, curve, gainByProfile, gainBlocks }
 }

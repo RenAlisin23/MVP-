@@ -6,11 +6,19 @@ export async function scorePortfolio(file) {
   if (file.size > MAX_UPLOAD_MB * 1024 * 1024) {
     throw new Error(`El archivo supera ${MAX_UPLOAD_MB} MB.`)
   }
-  const data = await request('/cartera', {
+  return toPortfolio(await request('/cartera', {
     method: 'POST',
     headers: { 'Content-Type': 'text/csv' },
     body: file,
-  })
+  }))
+}
+
+// Muestra de clientes que el servicio tiene para demostraciones (el jurado entra sin subir archivos)
+export async function scoreDemo() {
+  return toPortfolio(await request('/demo', { method: 'POST' }))
+}
+
+function toPortfolio(data) {
   const clients = data.filas.map((row) => Object.fromEntries(data.columnas.map((column, i) => [column, row[i]])))
   return { corte: data.corte, summary: data.resumen, clients }
 }

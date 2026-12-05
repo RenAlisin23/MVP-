@@ -19,6 +19,40 @@ function Status({ history }) {
   )
 }
 
+function ProbabilityBar({ value }) {
+  return (
+    <div className="h-1.5 w-16 rounded-full bg-slate-100">
+      <div className="h-1.5 rounded-full bg-teal-600" style={{ width: formatPct(value) }} />
+    </div>
+  )
+}
+
+// Celular: una tarjeta por cliente en lugar de la tabla
+function ClientCard({ row, rank, reasons, history, active, onSelect }) {
+  const segment = segmentOf(row.SEGMENTO)
+  return (
+    <li>
+      <button aria-pressed={active} className={`w-full px-4 py-3 text-left transition ${active ? 'bg-teal-50' : 'active:bg-slate-50'}`} onClick={() => onSelect(row.ID_REGISTRO)} type="button">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-slate-800"><span className="mr-1.5 text-xs font-normal text-slate-400">{rank}</span>{row.ID_REGISTRO}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5">
+              <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${segment.badge}`}>Prioridad {segment.label.toLowerCase()}</span>
+              {row.ALERTA_FUGA && <span className="flex items-center gap-1 text-[10px] font-semibold text-red-600"><AlertTriangle size={11} /> Fuga</span>}
+            </div>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-lg font-bold text-slate-800 tabular-nums">{formatPct(row.PROBABILIDAD)}</p>
+            <p className="text-[11px] text-slate-500 tabular-nums">{formatMoney(row.MONTO_SUGERIDO)}</p>
+          </div>
+        </div>
+        {reasons && <ul className="mt-2 space-y-0.5 text-[11px] leading-4 text-slate-600">{reasons.slice(0, 2).map((reason) => <li key={reason}>· {reason}</li>)}</ul>}
+        <div className="mt-2 text-[11px]"><Status history={history} /></div>
+      </button>
+    </li>
+  )
+}
+
 export default function CampaignTable({
   rows, total, rank, page, pageCount, onPage, search, onSearch, reasons, history, activeId, onSelect, onExport, onDownloadAll,
 }) {
@@ -30,7 +64,7 @@ export default function CampaignTable({
           <p className="mt-1 text-xs text-slate-500">{total.toLocaleString('es-PE')} clientes, del más probable al menos probable</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <label className="relative min-w-0 flex-1 sm:w-44 sm:flex-none">
+          <label className="relative w-full min-w-0 sm:w-44">
             <Search aria-hidden="true" className="absolute top-2.5 left-3 text-slate-400" size={16} />
             <input
               className="w-full rounded-lg border border-slate-200 py-2 pr-3 pl-9 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
@@ -43,12 +77,18 @@ export default function CampaignTable({
             <ArrowDownToLine aria-hidden="true" size={15} /> Exportar campaña
           </button>
           <button className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" onClick={onDownloadAll} type="button">
-            <ArrowDownToLine aria-hidden="true" size={15} /> Probabilidades de toda la cartera
+            <ArrowDownToLine aria-hidden="true" size={15} /> Toda la cartera
           </button>
         </div>
       </div>
       {rows.length ? (
-        <div className="overflow-x-auto">
+        <>
+        <ul className="divide-y divide-slate-100 md:hidden">
+          {rows.map((row) => (
+            <ClientCard active={row.ID_REGISTRO === activeId} history={history.get(row.ID_REGISTRO)} key={row.ID_REGISTRO} onSelect={onSelect} rank={rank.get(row.ID_REGISTRO)} reasons={reasons[row.ID_REGISTRO]} row={row} />
+          ))}
+        </ul>
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[820px] border-collapse text-left text-xs">
             <thead className="bg-slate-50 text-[10px] tracking-wide text-slate-500 uppercase">
               <tr>
@@ -75,10 +115,8 @@ export default function CampaignTable({
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <div className="h-1.5 w-16 rounded-full bg-slate-100">
-                          <div className="h-1.5 rounded-full bg-teal-600" style={{ width: formatPct(row.PROBABILIDAD) }} />
-                        </div>
-                        <span className="font-semibold text-slate-700">{formatPct(row.PROBABILIDAD)}</span>
+                        <ProbabilityBar value={row.PROBABILIDAD} />
+                        <span className="font-semibold text-slate-700 tabular-nums">{formatPct(row.PROBABILIDAD)}</span>
                       </div>
                       {adjusted && <span className="mt-1 block text-[10px] text-slate-400">Modelo: {formatPct(row.PROB_MODELO)}</span>}
                     </td>
@@ -87,7 +125,7 @@ export default function CampaignTable({
                         ? <ul className="space-y-0.5">{reasons[row.ID_REGISTRO].map((reason) => <li key={reason}>{reason}</li>)}</ul>
                         : <span className="text-slate-300">…</span>}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-700">{formatMoney(row.MONTO_SUGERIDO)}</td>
+                    <td className="px-4 py-3 text-right text-slate-700 tabular-nums">{formatMoney(row.MONTO_SUGERIDO)}</td>
                     <td className="px-4 py-3"><Status history={history.get(row.ID_REGISTRO)} /></td>
                   </tr>
                 )
@@ -95,6 +133,7 @@ export default function CampaignTable({
             </tbody>
           </table>
         </div>
+        </>
       ) : (
         <div className="p-10"><EmptyState message={total ? 'Ningún cliente coincide con la búsqueda.' : 'Los filtros actuales no dejan clientes en la campaña.'} /></div>
       )}

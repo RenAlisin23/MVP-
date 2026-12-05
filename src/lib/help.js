@@ -21,6 +21,7 @@ export const HELP = {
   netProfit: 'Ganancia esperada de la campaña (probabilidad × monto × margen) menos el costo de todos los contactos.',
   avgAmount: 'Monto promedio que se ofrecería, basado en lo que cada cliente suele pedir al banco.',
   gainByProfile: 'Dónde está la ganancia esperada de la campaña según el perfil del cliente (multibanco, usuario de tarjeta, etc.).',
+  treemap: 'Cada bloque es un grupo de clientes de la campaña con el mismo perfil y producto sugerido; su tamaño es la ganancia esperada. Sirve para ver de un vistazo dónde está el negocio y a qué equipo o producto darle prioridad.',
   curve: 'Utilidad acumulada al contactar desde el 5 % hasta el 100 % de los clientes elegibles. La distancia entre las líneas es lo que aporta el modelo; se juntan al 100 % porque ahí se contacta a todos.',
   funnel: 'Avance real de la gestión según lo que registran los asesores (último resultado vigente de cada cliente) y qué canal tiene mejor tasa de respuesta.',
   simulator: 'Calcula la cuota mensual de un préstamo con la tasa efectiva anual y el plazo que pongas, y cuánto pesa en el ingreso. Más del 30 % se marca en rojo.',

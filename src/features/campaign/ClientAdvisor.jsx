@@ -45,7 +45,7 @@ export default function ClientAdvisor({ client, reasons, history, onRegister, on
   }
 
   return (
-    <article className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:col-span-2">
+    <article className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:col-span-2" id="ficha-cliente">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <p className="text-sm font-bold text-slate-800">{client.ID_REGISTRO}</p>

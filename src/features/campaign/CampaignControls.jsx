@@ -38,12 +38,12 @@ export default function CampaignControls({ settings, onChange }) {
           <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition ${settings.excludeRed ? 'bg-teal-700' : 'bg-slate-300'} after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition ${settings.excludeRed ? 'after:translate-x-5' : ''}`} />
         </label>
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-5">
         <SelectFilter allLabel="Estado · Todos" label="Estado" onChange={(status) => onChange({ status })} options={STATUS_FILTERS} value={settings.status} />
         <SelectFilter allLabel="Prioridad · Todas" label="Prioridad" onChange={(segment) => onChange({ segment })} options={SEGMENTS.map((s) => ({ value: s.key, label: s.label }))} value={settings.segment} />
         <SelectFilter allLabel="Perfil · Todos" label="Perfil" onChange={(profile) => onChange({ profile })} options={asOptions(PROFILES)} value={settings.profile} />
         <SelectFilter allLabel="Producto · Todos" label="Producto sugerido" onChange={(product) => onChange({ product })} options={asOptions(PRODUCTS)} value={settings.product} />
-        <label className={`flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-full border px-4 py-2.5 text-sm transition ${settings.onlyLeak ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-600'}`}>
+        <label className={`col-span-2 flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-full border px-4 py-2.5 text-sm sm:col-span-1 transition ${settings.onlyLeak ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-white text-slate-600'}`}>
           <span>Solo riesgo de fuga</span>
           <input checked={settings.onlyLeak} className="h-4 w-4 accent-red-600" onChange={(event) => onChange({ onlyLeak: event.target.checked })} type="checkbox" />
         </label>

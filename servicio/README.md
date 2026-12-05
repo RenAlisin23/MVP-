@@ -37,6 +37,7 @@ Volver a entrenar (necesita los datos del reto y el procesamiento del notebook 0
 | POST | `/predecir` | JSON `{"clientes": [...]}` | resumen + clientes con razones (para pocos clientes) |
 | GET | `/contactos` | — | `{"contactos": [...]}` todo el historial |
 | POST | `/contactos` | `{"cliente", "canal", "resultado", "nota"}` | el registro guardado, con fecha |
+| POST | `/demo` | — | igual que `/cartera`, con la muestra de `datos/demo.csv` |
 | POST | `/contactos/anular` | `{"id"}` | el registro con su fecha de anulación (deja de contar) |
 | POST | `/agente` | `{"pregunta", "cliente", "razones", "historial"}` | `{"respuesta"}` (tarda ~10–15 s) |
 | GET | `/salud`, `/modelo` | — | estado y datos del modelo |
@@ -50,3 +51,11 @@ en UTF-8 o Windows-1252. No hace falta limpiarlo: `preparar.py` aplica la misma 
 
 Las razones se calculan solo para los clientes que se piden (los que se ven en pantalla), por eso la carga es rápida.
 El servicio guarda los 2 últimos cortes en memoria; si se reinicia, hay que volver a subir el CSV.
+
+## Demostración para el jurado (QR)
+
+`py demo_jurado.py` (en la raíz del repo) crea `datos/demo.csv` (400 clientes al azar de prueba.csv, fuera de git),
+levanta el servicio y la app en la red local y guarda `QR jurado CreditPulse.png` en el Escritorio. El QR abre
+`http://<IP de la PC>:5173/?demo`, que entra directo a la demostración. El celular debe estar en la misma WiFi;
+el servicio sigue escuchando solo en la PC (la app le reenvía las consultas por `/api`). Si la PC tiene varias
+redes: `py demo_jurado.py --ip <IP de la WiFi>`.

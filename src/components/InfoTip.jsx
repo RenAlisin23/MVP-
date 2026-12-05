@@ -20,7 +20,7 @@ export default function InfoTip({ text, align = 'left' }) {
       </button>
       {open && (
         <span
-          className={`absolute top-6 z-30 w-64 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-5 font-normal tracking-normal text-slate-600 shadow-lg ${align === 'right' ? 'right-0' : 'left-0'}`}
+          className={`fixed inset-x-3 bottom-3 z-50 rounded-lg border border-slate-200 bg-white p-3 text-xs leading-5 font-normal tracking-normal text-slate-600 shadow-xl sm:absolute sm:inset-x-auto sm:top-6 sm:bottom-auto sm:w-64 ${align === 'right' ? 'sm:right-0' : 'sm:left-0'}`}
           id={id}
           role="tooltip"
         >

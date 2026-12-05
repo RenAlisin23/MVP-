@@ -21,6 +21,12 @@ export default function CampaignTab({ rows, campaign, pool, corte, settings, onS
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
   const [activeId, setActiveId] = useState('')
+  const selectClient = (id) => {
+    setActiveId(id)
+    if (!window.matchMedia('(min-width: 1280px)').matches) {
+      requestAnimationFrame(() => document.getElementById('ficha-cliente')?.scrollIntoView({ behavior: 'smooth' }))
+    }
+  }
 
   const rank = useMemo(() => new Map(campaign.map((row, i) => [row.ID_REGISTRO, i + 1])), [campaign])
   const term = search.trim().toLowerCase()
@@ -52,7 +58,7 @@ export default function CampaignTab({ rows, campaign, pool, corte, settings, onS
     <div className="space-y-5">
       <CampaignControls onChange={changeSettings} settings={settings} />
 
-      <section aria-label="Avance de la campaña" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <section aria-label="Avance de la campaña" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <KpiCard detail={`de ${integerFormat.format(pool.length)} elegibles`} help={HELP.inCampaign} icon={Users} label="Clientes en campaña" value={integerFormat.format(campaign.length)} />
         <KpiCard detail="Aún sin contactar" help={HELP.pending} icon={Clock} label="Por contactar" tone="slate" value={integerFormat.format(countBy(campaign, 'pendiente'))} />
         <KpiCard detail="Contactados, sin cierre todavía" help={HELP.inProgress} icon={PhoneCall} label="En gestión" tone="amber" value={integerFormat.format(countBy(campaign, 'gestion'))} />
@@ -70,7 +76,7 @@ export default function CampaignTab({ rows, campaign, pool, corte, settings, onS
           onExport={exportCampaign}
           onPage={setPage}
           onSearch={(value) => { setSearch(value); setPage(0) }}
-          onSelect={setActiveId}
+          onSelect={selectClient}
           page={currentPage}
           pageCount={pageCount}
           rank={rank}

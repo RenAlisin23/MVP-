@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BarChart3, Briefcase, FileUp, Gauge, Moon, RotateCcw, ShieldCheck, Sun } from 'lucide-react'
 import EmptyState from './components/EmptyState'
 import { DEFAULT_SETTINGS } from './config'
@@ -9,18 +9,23 @@ import ManagementTab from './features/management/ManagementTab'
 import { useCampaign } from './hooks/useCampaign'
 import { useContacts } from './hooks/useContacts'
 import { integerFormat } from './lib/format'
-import { scorePortfolio } from './services/modelApi'
+import { scoreDemo, scorePortfolio } from './services/modelApi'
 import { useTheme } from './lib/theme'
 
 const TABS = [
-  { key: 'campaign', label: 'Campaña', icon: Gauge },
-  { key: 'management', label: 'Resumen gerencial', icon: Briefcase },
-  { key: 'governance', label: 'Cartera y gobernanza', icon: ShieldCheck },
+  { key: 'campaign', label: 'Campaña', short: 'Campaña', icon: Gauge },
+  { key: 'management', label: 'Resumen gerencial', short: 'Resumen', icon: Briefcase },
+  { key: 'governance', label: 'Cartera y gobernanza', short: 'Cartera', icon: ShieldCheck },
 ]
 
+// el QR del jurado abre la app con ?demo y entra directo a la demostración
+const DEMO_ON_START = new URLSearchParams(window.location.search).has('demo')
+const ghostButton = 'inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50'
+
 export default function App() {
+  const [isDemo, setIsDemo] = useState(DEMO_ON_START)
   const [portfolio, setPortfolio] = useState(null)  // { corte, summary, clients }
-  const [status, setStatus] = useState({ loading: false, error: '' })
+  const [status, setStatus] = useState({ loading: DEMO_ON_START, error: '' })
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [activeTab, setActiveTab] = useState('campaign')
 
@@ -33,87 +38,100 @@ export default function App() {
   const campaign = useCampaign(rows, settings)
   const updateSettings = (patch) => setSettings((current) => ({ ...current, ...patch }))
 
-  async function handleUpload(event) {
-    const file = event.target.files?.[0]
-    event.target.value = ''
-    if (!file) return
+  async function load(score, demo = false) {
     setStatus({ loading: true, error: '' })
+    setIsDemo(demo)
     try {
-      setPortfolio(await scorePortfolio(file))
+      setPortfolio(await score())
       setStatus({ loading: false, error: '' })
     } catch (error) {
       setStatus({ loading: false, error: error.message })
     }
   }
 
-  const uploadText = status.loading
+  function handleUpload(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (file) load(() => scorePortfolio(file))
+  }
+
+  useEffect(() => {
+    if (!DEMO_ON_START) return
+    scoreDemo()
+      .then((data) => { setPortfolio(data); setStatus({ loading: false, error: '' }) })
+      .catch((error) => setStatus({ loading: false, error: error.message }))
+  }, [])
+
+  const resetMonth = () => { setPortfolio(null); setIsDemo(false); setSettings(DEFAULT_SETTINGS) }
+  const statusText = status.loading
     ? 'Evaluando clientes…'
-    : portfolio ? `${integerFormat.format(portfolio.summary.clientes)} clientes evaluados` : 'CSV con los datos del mes'
+    : portfolio ? `${integerFormat.format(portfolio.summary.clientes)} clientes evaluados${isDemo ? ' · clientes de ejemplo' : ''}` : 'A quién ofrecer un nuevo crédito de consumo este mes'
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[var(--page)] text-slate-800">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div className="flex items-center gap-3">
-            <div className="rounded-xl bg-teal-700 p-2.5 text-white shadow-sm"><BarChart3 aria-hidden="true" size={22} /></div>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-slate-800">CreditPulse AI</h1>
-              <p className="text-xs text-slate-500">A quién ofrecer un nuevo crédito de consumo este mes</p>
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="rounded-lg bg-teal-700 p-2 text-white"><BarChart3 aria-hidden="true" size={18} /></div>
+            <div className="min-w-0">
+              <h1 className="flex items-center gap-2 text-base font-bold tracking-tight whitespace-nowrap text-slate-800 sm:text-lg">
+                CreditPulse AI
+                {isDemo && <span className="hidden rounded-full bg-amber-50 sm:inline px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-800 uppercase">Demo</span>}
+              </h1>
+              <p className="truncate text-[11px] text-slate-500 sm:text-xs">{statusText}</p>
             </div>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+              className={ghostButton}
               onClick={toggle}
               title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
               type="button"
             >
-              {theme === 'dark' ? <Sun aria-hidden="true" size={17} /> : <Moon aria-hidden="true" size={17} />}
+              {theme === 'dark' ? <Sun aria-hidden="true" size={16} /> : <Moon aria-hidden="true" size={16} />}
             </button>
-            <label className={`flex min-w-72 cursor-pointer items-center gap-3 rounded-xl border bg-white px-4 py-3 shadow-sm transition hover:border-teal-300 ${status.loading ? 'pointer-events-none opacity-60' : 'border-slate-200'}`}>
-              <span className="rounded-lg bg-teal-50 p-2 text-teal-700"><FileUp aria-hidden="true" size={19} /></span>
-              <span className="min-w-0">
-                <span className="block text-sm font-semibold text-slate-800">Cargar clientes del mes</span>
-                <span className="block truncate text-xs text-slate-500">{uploadText}</span>
-              </span>
-              <input accept=".csv,text/csv" className="sr-only" disabled={status.loading} onChange={handleUpload} type="file" />
-            </label>
             {portfolio && (
-              <button
-                className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                onClick={() => { setPortfolio(null); setSettings(DEFAULT_SETTINGS) }}
-                type="button"
-              >
-                <RotateCcw aria-hidden="true" size={16} /> Nuevo mes
+              <button aria-label="Nuevo mes" className={ghostButton} onClick={resetMonth} title="Nuevo mes" type="button">
+                <RotateCcw aria-hidden="true" size={16} /> <span className="hidden sm:inline">Nuevo mes</span>
               </button>
             )}
+            <label className={`inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg bg-teal-700 px-3 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 ${status.loading ? 'pointer-events-none opacity-60' : ''}`}>
+              <FileUp aria-hidden="true" size={16} />
+              <span className="sm:hidden">Cargar</span>
+              <span className="hidden sm:inline">Cargar clientes del mes</span>
+              <input accept=".csv,text/csv" className="sr-only" disabled={status.loading} onChange={handleUpload} type="file" />
+            </label>
           </div>
         </div>
-      </header>
-
-      <nav aria-label="Secciones" className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-[1600px] gap-2 overflow-x-auto px-4 sm:px-6 lg:px-8" role="tablist">
-          {TABS.map(({ key, label, icon: Icon }) => (
+        <nav aria-label="Secciones" className="mx-auto flex max-w-[1600px] gap-1 overflow-x-auto [scrollbar-width:none] px-2 sm:px-4 lg:px-6" role="tablist">
+          {TABS.map(({ key, label, short, icon: Icon }) => (
             <button
               aria-selected={activeTab === key}
-              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition ${activeTab === key ? 'border-teal-700 text-teal-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+              className={`inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition ${activeTab === key ? 'border-teal-700 text-teal-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
               key={key}
               onClick={() => setActiveTab(key)}
               role="tab"
               type="button"
             >
-              <Icon aria-hidden="true" size={17} /> {label}
+              <Icon aria-hidden="true" size={16} /> <span className="sm:hidden">{short}</span><span className="hidden sm:inline">{label}</span>
             </button>
           ))}
-        </div>
-      </nav>
+        </nav>
+      </header>
 
-      <div className="mx-auto max-w-[1600px] space-y-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1600px] space-y-4 px-3 py-4 sm:space-y-5 sm:px-6 sm:py-6 lg:px-8">
         {status.error && <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-sm text-red-700" role="alert">{status.error}</div>}
         {!portfolio ? (
-          <section className="rounded-xl border border-slate-200 bg-white p-10 shadow-sm">
+          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
             <EmptyState message={status.loading ? 'Evaluando clientes…' : 'Carga los datos de clientes del mes para ver a quién contactar primero.'} />
+            {!status.loading && (
+              <div className="mt-4 text-center">
+                <button className="rounded-lg border border-teal-600 px-4 py-2 text-sm font-semibold text-teal-700 hover:bg-teal-50" onClick={() => load(scoreDemo, true)} type="button">
+                  Ver demostración con clientes de ejemplo
+                </button>
+              </div>
+            )}
           </section>
         ) : activeTab === 'campaign' ? (
           <CampaignTab {...campaign} contacts={contacts} corte={portfolio.corte} key={portfolio.corte} onSettings={updateSettings} rows={rows} settings={settings} />
