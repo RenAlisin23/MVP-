@@ -1,0 +1,118 @@
+"""Servicio HTTP del modelo (solo librería estándar + lightgbm). Uso: py api.py [puerto] [host]"""
+import io, json, sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+import numpy as np, pandas as pd, lightgbm as lgb
+from preparar import preparar, faltantes, ORIGINALES
+
+AQUI = Path(__file__).resolve().parent
+META = json.loads((AQUI / "modelo" / "meta.json").read_text(encoding="utf-8"))
+BOOSTER = lgb.Booster(model_file=str(AQUI / "modelo" / "lgbm.txt"))
+FEATURES = META["features"]
+MAX_BYTES = 60 * 1024 * 1024
+NOMBRES = {
+    "NROENT_DIR_CONSUMO_RCC_3M": "Entidades con deuda de consumo (3 meses)",
+    "NROENT_TOT_RCC": "Entidades con las que tiene deuda",
+    "NROENT_USO_TARJ_RCC": "Entidades donde usa tarjeta",
+    "CRECIMIENTO_DEUDA": "Cuánto suele crecer su deuda frente a lo que debe",
+    "PROM_INC_RCC_ULT60M": "Crecimiento promedio de su deuda (5 años)",
+    "DESEMBOLSOS_POR_ANIO": "Créditos por año en el banco",
+    "MTOUSO_TARJETA_RCC": "Monto usado en tarjetas",
+    "TARJETA_INGRESO": "Uso de tarjeta frente a su ingreso",
+    "TARJETA_SOBRE_DEUDA": "Peso de la tarjeta en su deuda",
+    "DEUDA_FUERA": "Deuda en otros bancos",
+    "SOW_ENT": "% de su deuda que está en el banco",
+    "MESES_PENDIENTES_MAX": "Meses que le faltan de su crédito",
+    "SALDO_SOBRE_DESEMBOLSADO": "Saldo pendiente frente a lo prestado",
+    "SALDO_CONVENIO_PROM_RCC_ULT12M": "Deuda por convenio",
+    "ENTIDADES_SALIDAS_3M": "Dejó de deber en otras entidades",
+    "PEOR_ATRASO_RCC": "Peor atraso (días)",
+    "ANTIGUEDAD_SF": "Antigüedad en el sistema (meses)",
+    "INGRESO": "Ingreso", "EDAD": "Edad",
+}
+
+
+def segmento(p):
+    return "alta" if p >= META["corte_alta"] else "media" if p >= META["corte_media"] else "baja"
+
+
+def puntuar(crudo, n_factores=3):
+    df = preparar(crudo, META["categorias"])
+    X = df[FEATURES]
+    prob = BOOSTER.predict(X)
+    aporte = BOOSTER.predict(X, pred_contrib=True)[:, :-1]  # contribución de cada variable (log-odds)
+    ids = crudo["ID_REGISTRO"].astype(str).tolist() if "ID_REGISTRO" in crudo else [str(i) for i in range(len(df))]
+    salida = []
+    for i in range(len(df)):
+        top = np.argsort(-np.abs(aporte[i]))[:n_factores]
+        salida.append({
+            "ID_REGISTRO": ids[i],
+            "probabilidad": round(float(prob[i]), 6),
+            "segmento": segmento(prob[i]),
+            "factores": [{"variable": FEATURES[j], "nombre": NOMBRES.get(FEATURES[j], FEATURES[j]),
+                          "valor": None if pd.isna(X.iat[i, j]) else str(X.iat[i, j]),
+                          "efecto": "sube" if aporte[i, j] > 0 else "baja",
+                          "peso": round(float(aporte[i, j]), 4)} for j in top],
+        })
+    return salida
+
+
+def resumen(salida):
+    p = np.array([s["probabilidad"] for s in salida])
+    return {"clientes": len(p), "esperados": round(float(p.sum()), 1),
+            **{f"segmento_{k}": sum(s["segmento"] == k for s in salida) for k in ("alta", "media", "baja")}}
+
+
+class Handler(BaseHTTPRequestHandler):
+    def _enviar(self, codigo, cuerpo):
+        datos = json.dumps(cuerpo, ensure_ascii=False).encode("utf-8")
+        self.send_response(codigo)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Content-Length", str(len(datos)))
+        self.end_headers()
+        self.wfile.write(datos)
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+    def do_GET(self):
+        if self.path == "/salud":
+            return self._enviar(200, {"ok": True, "version": META["version"]})
+        if self.path == "/modelo":
+            return self._enviar(200, {k: META[k] for k in ("version", "modelo", "validacion", "arboles")} |
+                                {"columnas_requeridas": ORIGINALES})
+        self._enviar(404, {"error": "ruta no existe"})
+
+    def do_POST(self):
+        largo = int(self.headers.get("Content-Length", 0))
+        if largo > MAX_BYTES:
+            return self._enviar(413, {"error": "archivo muy grande"})
+        cuerpo = self.rfile.read(largo)
+        try:
+            if self.path == "/predecir":
+                datos = json.loads(cuerpo)
+                filas = datos.get("clientes", datos) if isinstance(datos, dict) else datos
+                crudo = pd.DataFrame(filas if isinstance(filas, list) else [filas])
+            elif self.path == "/predecir-csv":
+                crudo = pd.read_csv(io.BytesIO(cuerpo))
+            else:
+                return self._enviar(404, {"error": "ruta no existe"})
+            falta = faltantes(crudo)
+            if falta:
+                return self._enviar(400, {"error": "faltan columnas", "columnas": falta})
+            salida = sorted(puntuar(crudo), key=lambda s: -s["probabilidad"])
+            self._enviar(200, {"resumen": resumen(salida), "clientes": salida})
+        except (ValueError, json.JSONDecodeError, pd.errors.ParserError) as e:
+            self._enviar(400, {"error": str(e)})
+
+
+if __name__ == "__main__":
+    puerto = int(sys.argv[1]) if len(sys.argv) > 1 else 8000
+    host = sys.argv[2] if len(sys.argv) > 2 else "127.0.0.1"
+    print(f"modelo {META['version']}  ->  http://{host}:{puerto}")
+    ThreadingHTTPServer((host, puerto), Handler).serve_forever()

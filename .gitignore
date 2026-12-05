@@ -26,3 +26,7 @@ simulacion_temporal/
 *.njsproj
 *.sln
 *.sw?
+
+# Python
+__pycache__/
+*.pyc
