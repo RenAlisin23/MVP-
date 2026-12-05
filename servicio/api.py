@@ -29,6 +29,7 @@ NOMBRES = {
     "ENTIDADES_SALIDAS_3M": "Dejó de deber en otras entidades",
     "PEOR_ATRASO_RCC": "Peor atraso (días)",
     "ANTIGUEDAD_SF": "Antigüedad en el sistema (meses)",
+    "RATIOSALDO_RCC_3M": "Cómo cambió su deuda en 3 meses",
     "INGRESO": "Ingreso", "EDAD": "Edad",
 }
 
@@ -50,8 +51,8 @@ def ficha_crm(d):
     monto = d.TICKET_PROMEDIO_DESEM_ENT_ULTTOTAL.fillna(d.INGRESO * 3).fillna(0).round(-2)
     plazo = (d.PLAZO_PROM_MESES_ENT / 6).round().clip(lower=1).mul(6).fillna(12)
     compra = (d.DEUDA_FUERA > 0) & (d.SOW_ENT < 50)
-    num = lambda s: [None if pd.isna(v) else round(float(v), 2) for v in s]
-    return pd.DataFrame({
+    num = lambda s: s.round(2).to_numpy()
+    ficha = pd.DataFrame({
         "RUBRO_COMPRA_PRINCIPAL": "Consumo general",
         "PCT_COMPRAS_EN_CUOTAS": None,
         "TASA_ACTUAL_TARJETA_TEA": num(d.TASA_MAXIMA_ACTUAL_ENT),
@@ -65,6 +66,7 @@ def ficha_crm(d):
         "MEJOR_HORARIO_CONTACTO": "Sin dato",
         "SEMAFORO_CAPACIDAD_PAGO": semaforo(d),
     }, index=d.index)
+    return ficha.astype(object).where(ficha.notna(), None)  # NaN no es JSON válido
 
 
 def puntuar(crudo, n_factores=3, con_crm=False, explicar=None):
@@ -104,7 +106,7 @@ def resumen(salida):
 
 class Handler(BaseHTTPRequestHandler):
     def _enviar(self, codigo, cuerpo):
-        datos = json.dumps(cuerpo, ensure_ascii=False).encode("utf-8")
+        datos = json.dumps(cuerpo, ensure_ascii=False, allow_nan=False).encode("utf-8")
         self.send_response(codigo)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Access-Control-Allow-Origin", "*")
