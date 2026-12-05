@@ -1,5 +1,6 @@
 """Servicio HTTP del modelo (solo librería estándar + lightgbm). Uso: py api.py [puerto] [host]"""
 import io, json, sys
+from urllib.parse import urlparse, parse_qs
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import numpy as np, pandas as pd, lightgbm as lgb
@@ -40,11 +41,12 @@ def puntuar(crudo, n_factores=3):
     df = preparar(crudo, META["categorias"])
     X = df[FEATURES]
     prob = BOOSTER.predict(X)
-    aporte = BOOSTER.predict(X, pred_contrib=True)[:, :-1]  # contribución de cada variable (log-odds)
+    if n_factores:  # contribución de cada variable (log-odds); es lo más lento
+        aporte = BOOSTER.predict(X, pred_contrib=True)[:, :-1]
     ids = crudo["ID_REGISTRO"].astype(str).tolist() if "ID_REGISTRO" in crudo else [str(i) for i in range(len(df))]
     salida = []
     for i in range(len(df)):
-        top = np.argsort(-np.abs(aporte[i]))[:n_factores]
+        top = np.argsort(-np.abs(aporte[i]))[:n_factores] if n_factores else []
         salida.append({
             "ID_REGISTRO": ids[i],
             "probabilidad": round(float(prob[i]), 6),
@@ -93,19 +95,21 @@ class Handler(BaseHTTPRequestHandler):
         if largo > MAX_BYTES:
             return self._enviar(413, {"error": "archivo muy grande"})
         cuerpo = self.rfile.read(largo)
+        url = urlparse(self.path)
         try:
-            if self.path == "/predecir":
+            n = min(max(int(parse_qs(url.query).get("factores", ["3"])[0]), 0), 10)
+            if url.path == "/predecir":
                 datos = json.loads(cuerpo)
                 filas = datos.get("clientes", datos) if isinstance(datos, dict) else datos
                 crudo = pd.DataFrame(filas if isinstance(filas, list) else [filas])
-            elif self.path == "/predecir-csv":
+            elif url.path == "/predecir-csv":
                 crudo = pd.read_csv(io.BytesIO(cuerpo))
             else:
                 return self._enviar(404, {"error": "ruta no existe"})
             falta = faltantes(crudo)
             if falta:
                 return self._enviar(400, {"error": "faltan columnas", "columnas": falta})
-            salida = sorted(puntuar(crudo), key=lambda s: -s["probabilidad"])
+            salida = sorted(puntuar(crudo, n), key=lambda s: -s["probabilidad"])
             self._enviar(200, {"resumen": resumen(salida), "clientes": salida})
         except (ValueError, json.JSONDecodeError, pd.errors.ParserError) as e:
             self._enviar(400, {"error": str(e)})

@@ -40,6 +40,27 @@ import {
 } from 'recharts'
 
 const PREDICTION_COLUMNS = ['ID_REGISTRO', 'PROBABILIDAD']
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
+
+// Cartera cruda (columnas del reto) -> probabilidades del modelo de servicio/api.py
+async function scoreWithModel(file) {
+  let response
+  try {
+    response = await fetch(`${API_URL}/predecir-csv?factores=0`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/csv' },
+      body: file,
+    })
+  } catch {
+    throw new Error(`Predicciones: no se pudo conectar con el modelo en ${API_URL}. ¿Está corriendo servicio/api.py?`)
+  }
+  const data = await response.json()
+  if (!response.ok) {
+    const detail = data.columnas ? `${data.error}: ${data.columnas.join(', ')}` : data.error
+    throw new Error(`Predicciones: ${detail}`)
+  }
+  return data.clientes.map((row) => ({ ID_REGISTRO: row.ID_REGISTRO, PROBABILIDAD: row.probabilidad }))
+}
 const CRM_COLUMNS = [
   'ID_REGISTRO',
   'RUBRO_COMPRA_PRINCIPAL',
@@ -456,6 +477,15 @@ function App() {
       }
       const rows = result.data.map(normalizeHeaders)
       const headers = Object.keys(rows[0] || {})
+      if (type === 'predictions' && !headers.includes('PROBABILIDAD')) {
+        validateUniqueIds(rows, fileLabel)
+        setUploadStatus((current) => ({ ...current, predictions: 'Calculando con el modelo…' }))
+        const scored = await scoreWithModel(file)
+        if (!scored.length) throw new Error(`${fileLabel}: el archivo no contiene registros.`)
+        setPredictions(scored)
+        setUploadStatus((current) => ({ ...current, predictions: `${scored.length} registros puntuados por el modelo` }))
+        return
+      }
       const missing = expectedColumns.filter((column) => !headers.includes(column))
       if (missing.length) {
         throw new Error(`${fileLabel}: faltan columnas requeridas: ${missing.join(', ')}.`)
@@ -613,7 +643,7 @@ function App() {
           </div>
           <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:w-[min(100%,620px)]">
             <UploadCard
-              description="CSV · ID_REGISTRO, PROBABILIDAD"
+              description="CSV · ID_REGISTRO, PROBABILIDAD o cartera del mes"
               error={uploadErrors.predictions}
               label="1. Predicciones"
               onChange={(event) => handleUpload(event, 'predictions')}

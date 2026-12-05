@@ -26,7 +26,16 @@ Requiere Python con `pandas`, `numpy` y `lightgbm` (`pip install -r requirements
 Cada cliente vuelve con `probabilidad`, `segmento` (`alta` = 20 % más alto, `media`, `baja`) y los 3 `factores`
 que más movieron su puntaje (`efecto`: sube o baja).
 
-Si faltan columnas responde 400 con la lista. Una cartera de 68 mil clientes tarda ~1 min.
+Si faltan columnas responde 400 con la lista. `?factores=0` devuelve solo la probabilidad (más rápido); la app lo usa así.
+
+## Con la app (rama `integracion-modelo`)
+
+1. `cd servicio && py api.py 8000`
+2. En otra terminal: `npm install && npm run dev`
+3. En "1. Predicciones" sube la cartera del mes (mismas columnas que `prueba.csv`): la app la manda al modelo.
+   Un CSV que ya trae `PROBABILIDAD` se carga como antes.
+
+Otra URL del modelo: variable `VITE_API_URL` en un `.env`.
 
 ## Desde React
 
