@@ -1,5 +1,6 @@
 """Historial de contactos con clientes (SQLite en servicio/datos/contactos.db). No se borra ni se edita: solo se agrega."""
 import sqlite3, threading
+from contextlib import closing
 from datetime import datetime
 from pathlib import Path
 
@@ -34,14 +35,14 @@ def registrar(cliente, canal, resultado, nota="", ruta=None):
     if len(nota) > MAX_NOTA:
         raise ValueError(f"la nota supera {MAX_NOTA} caracteres")
     fecha = datetime.now().isoformat(timespec="seconds")
-    with _candado, _conexion(ruta) as con:
+    with _candado, closing(_conexion(ruta)) as con, con:  # con: commit; closing: libera el archivo
         cur = con.execute("INSERT INTO contactos (cliente, fecha, canal, resultado, nota) VALUES (?, ?, ?, ?, ?)",
                           (cliente, fecha, canal, resultado, nota))
         return {"id": cur.lastrowid, "cliente": cliente, "fecha": fecha, "canal": canal, "resultado": resultado, "nota": nota}
 
 
 def listar(ruta=None):
-    with _candado, _conexion(ruta) as con:
+    with _candado, closing(_conexion(ruta)) as con:
         return [dict(f) for f in con.execute("SELECT * FROM contactos ORDER BY id")]
 
 
@@ -57,5 +58,6 @@ if __name__ == "__main__":  # autocomprobación con una base temporal
         except ValueError:
             pass
     h = listar(tmp)
+    tmp.unlink()  # falla en Windows si quedó una conexión abierta
     assert [r["resultado"] for r in h] == ["no_contesto", "interesado"], h
     print("ok", len(h), "registros")
