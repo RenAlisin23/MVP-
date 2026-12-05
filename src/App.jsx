@@ -67,7 +67,7 @@ export default function App() {
     : portfolio ? `${integerFormat.format(portfolio.summary.clientes)} clientes evaluados${isDemo ? ' · clientes de ejemplo' : ''}` : 'A quién ofrecer un nuevo crédito de consumo este mes'
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[var(--page)] text-slate-800">
+    <main className="min-h-screen overflow-x-clip bg-[var(--page)] text-slate-800">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
