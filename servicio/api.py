@@ -37,12 +37,43 @@ def segmento(p):
     return "alta" if p >= META["corte_alta"] else "media" if p >= META["corte_media"] else "baja"
 
 
-def puntuar(crudo, n_factores=3):
+def semaforo(d):
+    """Capacidad de pago (regla propia): calificación SBS, peor atraso y cuota/ingreso."""
+    cal, atraso, carga = d.PEOR_CALIFICACION_RCC_ULT12M, d.PEOR_ATRASO_RCC, d.CUOTA_INGRESO
+    rojo = (cal >= 2) | (atraso > 30) | (carga > 0.5)
+    ambar = (cal == 1) | (atraso > 8) | (carga > 0.3)
+    return np.where(rojo, "Rojo", np.where(ambar, "Ámbar", "Verde"))
+
+
+def ficha_crm(d):
+    """Campos que la app espera, sacados de la cartera. Lo que la base no tiene va como 'Sin dato' o null."""
+    monto = d.TICKET_PROMEDIO_DESEM_ENT_ULTTOTAL.fillna(d.INGRESO * 3).fillna(0).round(-2)
+    plazo = (d.PLAZO_PROM_MESES_ENT / 6).round().clip(lower=1).mul(6).fillna(12)
+    compra = (d.DEUDA_FUERA > 0) & (d.SOW_ENT < 50)
+    num = lambda s: [None if pd.isna(v) else round(float(v), 2) for v in s]
+    return pd.DataFrame({
+        "RUBRO_COMPRA_PRINCIPAL": "Consumo general",
+        "PCT_COMPRAS_EN_CUOTAS": None,
+        "TASA_ACTUAL_TARJETA_TEA": num(d.TASA_MAXIMA_ACTUAL_ENT),
+        "TASA_OFERTA_PREFERENCIAL": num(d.TASA_MIN_ENT),  # su mejor tasa histórica en el banco
+        "MONTO_PREAPROBADO_SOLES": monto.to_numpy(),
+        "PLAZO_SUGERIDO_MESES": plazo.astype(int).to_numpy(),
+        "PRODUCTO_SUGERIDO": np.where(compra, "Compra de Deuda", "Préstamo Personal"),
+        "CONSULTAS_BURO_ULT15D": None,
+        "PCT_CUOTAS_PAGADAS_ACTUAL": num(d.AVANCE_CUO_TOT),
+        "CANAL_PREFERIDO": "Sin dato",
+        "MEJOR_HORARIO_CONTACTO": "Sin dato",
+        "SEMAFORO_CAPACIDAD_PAGO": semaforo(d),
+    }, index=d.index)
+
+
+def puntuar(crudo, n_factores=3, con_crm=False):
     df = preparar(crudo, META["categorias"])
     X = df[FEATURES]
     prob = BOOSTER.predict(X)
     if n_factores:  # contribución de cada variable (log-odds); es lo más lento
         aporte = BOOSTER.predict(X, pred_contrib=True)[:, :-1]
+    crm = ficha_crm(df).to_dict("records") if con_crm else None
     ids = crudo["ID_REGISTRO"].astype(str).tolist() if "ID_REGISTRO" in crudo else [str(i) for i in range(len(df))]
     salida = []
     for i in range(len(df)):
@@ -56,6 +87,8 @@ def puntuar(crudo, n_factores=3):
                           "efecto": "sube" if aporte[i, j] > 0 else "baja",
                           "peso": round(float(aporte[i, j]), 4)} for j in top],
         })
+        if con_crm:
+            salida[-1]["crm"] = {"ID_REGISTRO": ids[i], **crm[i]}
     return salida
 
 
@@ -97,7 +130,9 @@ class Handler(BaseHTTPRequestHandler):
         cuerpo = self.rfile.read(largo)
         url = urlparse(self.path)
         try:
-            n = min(max(int(parse_qs(url.query).get("factores", ["3"])[0]), 0), 10)
+            q = parse_qs(url.query)
+            n = min(max(int(q.get("factores", ["3"])[0]), 0), 10)
+            con_crm = q.get("crm", ["0"])[0] == "1"
             if url.path == "/predecir":
                 datos = json.loads(cuerpo)
                 filas = datos.get("clientes", datos) if isinstance(datos, dict) else datos
@@ -109,7 +144,7 @@ class Handler(BaseHTTPRequestHandler):
             falta = faltantes(crudo)
             if falta:
                 return self._enviar(400, {"error": "faltan columnas", "columnas": falta})
-            salida = sorted(puntuar(crudo, n), key=lambda s: -s["probabilidad"])
+            salida = sorted(puntuar(crudo, n, con_crm), key=lambda s: -s["probabilidad"])
             self._enviar(200, {"resumen": resumen(salida), "clientes": salida})
         except (ValueError, json.JSONDecodeError, pd.errors.ParserError) as e:
             self._enviar(400, {"error": str(e)})

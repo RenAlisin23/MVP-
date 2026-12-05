@@ -46,7 +46,7 @@ const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
 async function scoreWithModel(file) {
   let response
   try {
-    response = await fetch(`${API_URL}/predecir-csv?factores=0`, {
+    response = await fetch(`${API_URL}/predecir-csv?factores=0&crm=1`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/csv' },
       body: file,
@@ -59,7 +59,10 @@ async function scoreWithModel(file) {
     const detail = data.columnas ? `${data.error}: ${data.columnas.join(', ')}` : data.error
     throw new Error(`Predicciones: ${detail}`)
   }
-  return data.clientes.map((row) => ({ ID_REGISTRO: row.ID_REGISTRO, PROBABILIDAD: row.probabilidad }))
+  return {
+    predictions: data.clientes.map((row) => ({ ID_REGISTRO: row.ID_REGISTRO, PROBABILIDAD: row.probabilidad })),
+    crm: data.clientes.map((row) => row.crm),
+  }
 }
 const CRM_COLUMNS = [
   'ID_REGISTRO',
@@ -213,6 +216,7 @@ function makeDemoData() {
 }
 
 function formatRate(value) {
+  if (value == null) return 's/d'
   return `${numberFormat.format(value)}%`
 }
 
@@ -481,9 +485,13 @@ function App() {
         validateUniqueIds(rows, fileLabel)
         setUploadStatus((current) => ({ ...current, predictions: 'Calculando con el modelo…' }))
         const scored = await scoreWithModel(file)
-        if (!scored.length) throw new Error(`${fileLabel}: el archivo no contiene registros.`)
-        setPredictions(scored)
-        setUploadStatus((current) => ({ ...current, predictions: `${scored.length} registros puntuados por el modelo` }))
+        if (!scored.predictions.length) throw new Error(`${fileLabel}: el archivo no contiene registros.`)
+        setPredictions(scored.predictions)
+        setUploadStatus((current) => ({ ...current, predictions: `${scored.predictions.length} registros puntuados por el modelo` }))
+        if (!crm) {  // sin CRM propio: ficha armada con los datos de la cartera
+          setCrm(scored.crm)
+          setUploadStatus((current) => ({ ...current, crm: 'Ficha armada desde la cartera' }))
+        }
         return
       }
       const missing = expectedColumns.filter((column) => !headers.includes(column))
@@ -1048,13 +1056,13 @@ function App() {
                       : `Cliente con comportamiento estable y ${numberFormat.format(activeClient.PROBABILIDAD * 100)}% de probabilidad estimada de conversión; una oferta pertinente puede fortalecer la relación.`}
                     {' '}Su interés principal es <strong>{activeClient.RUBRO_COMPRA_PRINCIPAL}</strong>.
                   </p>
-                  <p className="mt-2 text-xs font-semibold text-teal-800">
+                  {activeClient.PCT_COMPRAS_EN_CUOTAS != null && <p className="mt-2 text-xs font-semibold text-teal-800">
                     Ahorro anual potencial: {preciseCurrency.format(
                       activeClient.MONTO_PREAPROBADO_SOLES
                       * (activeClient.PCT_COMPRAS_EN_CUOTAS / 100)
                       * ((activeClient.TASA_ACTUAL_TARJETA_TEA - activeClient.TASA_OFERTA_PREFERENCIAL) / 100),
                     )}
-                  </p>
+                  </p>}
                 </div>
 
                 <div>
@@ -1116,7 +1124,7 @@ function App() {
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div className="rounded-lg bg-white p-3">
                       <p className="text-[10px] font-semibold tracking-wide text-slate-500 uppercase">Ahorro anual estimado</p>
-                      <p className="mt-1 text-base font-bold text-teal-800">{preciseCurrency.format(whatIfSavings)}</p>
+                      <p className="mt-1 text-base font-bold text-teal-800">{activeClient.PCT_COMPRAS_EN_CUOTAS == null ? 'Sin dato' : preciseCurrency.format(whatIfSavings)}</p>
                     </div>
                     <div className="rounded-lg bg-white p-3">
                       <div className="flex items-center justify-between gap-2">
