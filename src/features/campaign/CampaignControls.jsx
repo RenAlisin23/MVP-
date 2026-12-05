@@ -3,6 +3,8 @@ import SelectFilter from '../../components/SelectFilter'
 import { PRODUCTS, PROFILES, SEGMENTS } from '../../domain/campaign'
 import { STATUS_FILTERS } from '../../domain/contacts'
 const asOptions = (values) => values.map((value) => ({ value, label: value }))
+import InfoTip from '../../components/InfoTip'
+import { HELP } from '../../lib/help'
 
 export default function CampaignControls({ settings, onChange }) {
   return (
@@ -10,6 +12,7 @@ export default function CampaignControls({ settings, onChange }) {
       <div className="mb-4 flex items-center gap-2">
         <Filter aria-hidden="true" className="text-teal-700" size={18} />
         <h2 className="text-sm font-bold text-slate-800">Controles de campaña</h2>
+        <InfoTip text={HELP.controls} />
       </div>
       <div className="grid gap-5 xl:grid-cols-2">
         <label className="min-w-0">

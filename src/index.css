@@ -1,1 +1,54 @@
 @import "tailwindcss";
+
+:root {
+  --page: #f4f6f9;
+  color-scheme: light;
+}
+
+/* Modo oscuro: se reemplaza la paleta en un solo lugar; los componentes no cambian sus clases.
+   white = fondo de tarjetas; la escala slate se invierte (texto claro, bordes y rellenos oscuros);
+   los tonos de estado pasan a fondos oscuros con texto claro. */
+.dark {
+  color-scheme: dark;
+  --page: #0b1120;
+  --color-white: #131c2e;
+  --color-slate-50: #172236;
+  --color-slate-100: #1d2a40;
+  --color-slate-200: #2a3a55;
+  --color-slate-300: #3b4d6b;
+  --color-slate-400: #7487a5;
+  --color-slate-500: #98a8c0;
+  --color-slate-600: #b8c5d6;
+  --color-slate-700: #d3dce8;
+  --color-slate-800: #e8eef5;
+  --color-slate-900: #f5f8fb;
+
+  --color-teal-50: #0f2b2c;
+  --color-teal-100: #143a3a;
+  --color-teal-200: #1b5250;
+  --color-teal-300: #23706b;
+  --color-teal-600: #2dd4bf;
+  --color-teal-700: #2dd4bf;
+  --color-teal-800: #5eead4;
+  --color-teal-900: #ccfbf1;
+
+  --color-red-50: #3a1218;
+  --color-red-200: #6b1d26;
+  --color-red-600: #f87171;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+
+  --color-amber-50: #36270b;
+  --color-amber-200: #6b4a12;
+  --color-amber-600: #fbbf24;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+
+  --color-emerald-50: #0c2d22;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+
+  --color-sky-50: #0c2a3a;
+  --color-sky-800: #7dd3fc;
+}

@@ -24,19 +24,3 @@ export function getObjectionReply(client, objection) {
   }
   return `Lo entiendo. Simulemos a ${client.PLAZO_SUGERIDO_MESES} meses o a un plazo mayor para que la cuota encaje en su presupuesto; usted decide el plazo final.`
 }
-
-export function getAgentReply(client, question, reasons) {
-  const q = question.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
-  let advice
-  if (q.includes('tasa') || q.includes('interes')) {
-    advice = `Hoy paga hasta ${formatRate(client.TASA_ACTUAL)} TEA con el banco; parte de ${formatRate(client.TASA_OFERTA)} y muestra el costo total, sin prometer aprobación.`
-  } else if (q.includes('deuda') || q.includes('cuota') || q.includes('pagar')) {
-    advice = client.SEMAFORO === 'Verde'
-      ? `Su capacidad de pago está en verde; propone ${product(client)} con una cuota que no supere el 30 % de su ingreso (${formatMoney(client.INGRESO)}).`
-      : `Su capacidad de pago está en ${client.SEMAFORO.toLowerCase()}: valida primero la cuota y no amplíes su deuda si no la puede sostener.`
-  } else {
-    advice = `Abre preguntando qué quiere financiar y presenta la ${product(client)} como una opción, no como urgencia.`
-  }
-  const why = reasons?.length ? ` Lo que más pesa en su perfil: ${reasons.join('; ').toLowerCase()}.` : ''
-  return `${advice}${why}`
-}

@@ -12,6 +12,9 @@ py api.py 8000                # solo esta PC
 py api.py 8000 0.0.0.0        # para que otra PC de la red lo llame (sin autenticación: solo red interna)
 ```
 
+El asistente IA necesita Claude Code instalado y con sesión iniciada en la PC del servicio (`claude` en el PATH;
+otra ruta: variable `CLAUDE_CLI`; otro modelo: `CLAUDE_MODELO`). Usa la cuenta de esa PC.
+
 Volver a entrenar (necesita los datos del reto y el procesamiento del notebook 01): `py entrenar.py`.
 
 ## Archivos
@@ -21,7 +24,8 @@ Volver a entrenar (necesita los datos del reto y el procesamiento del notebook 0
 | `api.py` | HTTP: rutas, validación de la entrada, cortes en memoria |
 | `preparar.py` | Limpieza y variables nuevas (igual al notebook 01) |
 | `negocio.py` | Ficha comercial, semáforo de capacidad de pago, riesgo de fuga y razones en frases |
-| `contactos.py` | Historial de contactos (SQLite en `datos/contactos.db`, fuera de git); solo se agrega, nunca se borra |
+| `contactos.py` | Historial de contactos (SQLite en `datos/contactos.db`, fuera de git); nada se borra: lo equivocado se anula |
+| `agente.py` | Asistente IA: llama al Claude Code instalado en la PC (`claude -p`, sin herramientas) con la ficha del cliente |
 | `modelo/` | Modelo entrenado (`lgbm.txt`) y metadatos (`meta.json`) |
 
 ## Rutas
@@ -33,6 +37,8 @@ Volver a entrenar (necesita los datos del reto y el procesamiento del notebook 0
 | POST | `/predecir` | JSON `{"clientes": [...]}` | resumen + clientes con razones (para pocos clientes) |
 | GET | `/contactos` | — | `{"contactos": [...]}` todo el historial |
 | POST | `/contactos` | `{"cliente", "canal", "resultado", "nota"}` | el registro guardado, con fecha |
+| POST | `/contactos/anular` | `{"id"}` | el registro con su fecha de anulación (deja de contar) |
+| POST | `/agente` | `{"pregunta", "cliente", "razones", "historial"}` | `{"respuesta"}` (tarda ~10–15 s) |
 | GET | `/salud`, `/modelo` | — | estado y datos del modelo |
 
 Canales: `llamada`, `whatsapp`, `sms`, `correo`. Resultados: `no_contesto`, `contesto`, `interesado`, `no_interesado`,

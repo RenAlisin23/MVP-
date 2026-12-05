@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Gauge } from 'lucide-react'
 import { monthlyPayment } from '../../domain/campaign'
 import { formatPct, preciseCurrency } from '../../lib/format'
+import InfoTip from '../../components/InfoTip'
+import { HELP } from '../../lib/help'
 
 const inputClass = 'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100'
 
@@ -24,7 +26,7 @@ export default function PaymentSimulator({ defaults }) {
 
   return (
     <article className="rounded-xl border border-teal-200 bg-teal-50/60 p-4 shadow-sm sm:p-5">
-      <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-slate-800"><Gauge className="text-teal-700" size={17} /> Simulador de cuota</h2>
+      <h2 className="mb-1 flex items-center gap-2 text-sm font-bold text-slate-800"><Gauge className="text-teal-700" size={17} /> Simulador de cuota <InfoTip align="right" text={HELP.simulator} /></h2>
       <p className="mb-4 text-xs text-slate-500">Para definir montos, plazos y tasas de la oferta. Valores iniciales: promedios de la campaña.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Monto (S/)" onChange={setAmount} step={100} value={amount} />

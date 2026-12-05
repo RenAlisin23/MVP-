@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { historyByClient } from '../domain/contacts'
-import { listContacts, saveContact } from '../services/contactApi'
+import { listContacts, saveContact, voidContact } from '../services/contactApi'
 
-// Historial de contactos guardado en el servicio; se carga una vez y se agrega lo que registra el asesor
+// Historial de contactos guardado en el servicio. history: solo vigentes (estado y probabilidad);
+// fullHistory: también los anulados (para mostrarlos tachados)
 export function useContacts() {
   const [records, setRecords] = useState([])
   const [error, setError] = useState('')
@@ -17,6 +18,13 @@ export function useContacts() {
     return saved
   }, [])
 
-  const history = useMemo(() => historyByClient(records), [records])
-  return { records, history, register, error }
+  const cancel = useCallback(async (id) => {
+    const updated = await voidContact(id)
+    setRecords((current) => current.map((record) => (record.id === updated.id ? updated : record)))
+  }, [])
+
+  const active = useMemo(() => records.filter((record) => !record.anulado), [records])
+  const history = useMemo(() => historyByClient(active), [active])
+  const fullHistory = useMemo(() => historyByClient(records), [records])
+  return { records: active, history, fullHistory, register, cancel, error }
 }

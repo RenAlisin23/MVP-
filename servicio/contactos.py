@@ -1,4 +1,5 @@
-"""Historial de contactos con clientes (SQLite en servicio/datos/contactos.db). No se borra ni se edita: solo se agrega."""
+"""Historial de contactos con clientes (SQLite en servicio/datos/contactos.db).
+Nada se borra: un registro equivocado se anula (queda con fecha de anulación y deja de contar)."""
 import sqlite3, threading
 from contextlib import closing
 from datetime import datetime
@@ -21,6 +22,8 @@ def _conexion(ruta=None):
         id INTEGER PRIMARY KEY AUTOINCREMENT, cliente TEXT NOT NULL, fecha TEXT NOT NULL,
         canal TEXT NOT NULL, resultado TEXT NOT NULL, nota TEXT NOT NULL DEFAULT '')""")
     con.execute("CREATE INDEX IF NOT EXISTS ix_cliente ON contactos (cliente)")
+    if "anulado" not in {c[1] for c in con.execute("PRAGMA table_info(contactos)")}:  # bases creadas antes
+        con.execute("ALTER TABLE contactos ADD COLUMN anulado TEXT")
     return con
 
 
@@ -38,7 +41,19 @@ def registrar(cliente, canal, resultado, nota="", ruta=None):
     with _candado, closing(_conexion(ruta)) as con, con:  # con: commit; closing: libera el archivo
         cur = con.execute("INSERT INTO contactos (cliente, fecha, canal, resultado, nota) VALUES (?, ?, ?, ?, ?)",
                           (cliente, fecha, canal, resultado, nota))
-        return {"id": cur.lastrowid, "cliente": cliente, "fecha": fecha, "canal": canal, "resultado": resultado, "nota": nota}
+        return {"id": cur.lastrowid, "cliente": cliente, "fecha": fecha, "canal": canal, "resultado": resultado,
+                "nota": nota, "anulado": None}
+
+
+def anular(id_contacto, ruta=None):
+    with _candado, closing(_conexion(ruta)) as con, con:
+        fila = con.execute("SELECT * FROM contactos WHERE id = ?", (int(id_contacto),)).fetchone()
+        if fila is None:
+            raise KeyError(f"no existe el contacto {id_contacto}")
+        if fila["anulado"] is None:
+            con.execute("UPDATE contactos SET anulado = ? WHERE id = ?",
+                        (datetime.now().isoformat(timespec="seconds"), fila["id"]))
+        return dict(con.execute("SELECT * FROM contactos WHERE id = ?", (fila["id"],)).fetchone())
 
 
 def listar(ruta=None):
@@ -57,7 +72,10 @@ if __name__ == "__main__":  # autocomprobación con una base temporal
             raise AssertionError(f"aceptó {malo}")
         except ValueError:
             pass
+    a = anular(2, ruta=tmp)
+    assert a["anulado"] and anular(2, ruta=tmp)["anulado"] == a["anulado"]  # anular dos veces no cambia la fecha
     h = listar(tmp)
+    assert h[1]["anulado"] and h[0]["anulado"] is None
     tmp.unlink()  # falla en Windows si quedó una conexión abierta
     assert [r["resultado"] for r in h] == ["no_contesto", "interesado"], h
     print("ok", len(h), "registros")

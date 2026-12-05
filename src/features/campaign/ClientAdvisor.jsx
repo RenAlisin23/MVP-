@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { AlertTriangle, ChevronDown, Copy, Send, ShieldCheck, Sparkles } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Copy, ShieldCheck, Sparkles } from 'lucide-react'
 import EmptyState from '../../components/EmptyState'
 import { segmentOf } from '../../domain/campaign'
-import { OBJECTIONS, getAgentReply, getObjectionReply, getScript } from '../../domain/advisor'
+import { OBJECTIONS, getObjectionReply, getScript } from '../../domain/advisor'
 import { formatMoney, formatPct, formatRate } from '../../lib/format'
+import AgentChat from './AgentChat'
 import ContactLog from './ContactLog'
+import InfoTip from '../../components/InfoTip'
+import { HELP } from '../../lib/help'
 
 const SEMAFORO_STYLE = { Verde: 'text-emerald-700', 'Ámbar': 'text-amber-700', Rojo: 'text-red-700' }
 
@@ -18,11 +21,9 @@ function Fact({ label, value, className = 'text-slate-800' }) {
 }
 
 // key={cliente} desde el padre: al cambiar de cliente se reinicia el estado local
-export default function ClientAdvisor({ client, reasons, history, onRegister }) {
+export default function ClientAdvisor({ client, reasons, history, fullHistory, onRegister, onCancel }) {
   const [objection, setObjection] = useState('')
   const [copyMessage, setCopyMessage] = useState('')
-  const [question, setQuestion] = useState('')
-  const [answer, setAnswer] = useState('')
 
   if (!client) {
     return (
@@ -43,11 +44,6 @@ export default function ClientAdvisor({ client, reasons, history, onRegister }) 
     }
   }
 
-  function ask(event) {
-    event.preventDefault()
-    if (question.trim()) setAnswer(getAgentReply(client, question.trim(), reasons))
-  }
-
   return (
     <article className="min-w-0 space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5 xl:col-span-2">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -65,7 +61,7 @@ export default function ClientAdvisor({ client, reasons, history, onRegister }) 
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-        <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700"><Sparkles className="text-teal-700" size={14} /> Por qué contactarlo</p>
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700"><Sparkles className="text-teal-700" size={14} /> Por qué contactarlo <InfoTip text={HELP.why} /></p>
         {reasons
           ? <ul className="list-disc space-y-1 pl-4 text-xs leading-5 text-slate-700">{reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
           : <p className="text-xs text-slate-400">Cargando…</p>}
@@ -85,7 +81,7 @@ export default function ClientAdvisor({ client, reasons, history, onRegister }) 
 
       <div>
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-xs font-bold text-slate-700">Guion de llamada</p>
+          <p className="flex items-center gap-1.5 text-xs font-bold text-slate-700">Guion de llamada <InfoTip text={HELP.script} /></p>
           <button className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-teal-800 hover:bg-teal-50" onClick={copyScript} type="button">
             <Copy aria-hidden="true" size={13} /> Copiar
           </button>
@@ -95,7 +91,7 @@ export default function ClientAdvisor({ client, reasons, history, onRegister }) 
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-bold text-slate-700">Objeciones frecuentes</p>
+        <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-slate-700">Objeciones frecuentes <InfoTip text={HELP.objections} /></p>
         <div className="space-y-2">
           {OBJECTIONS.map((item) => (
             <button
@@ -112,18 +108,9 @@ export default function ClientAdvisor({ client, reasons, history, onRegister }) 
         {objection && <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{getObjectionReply(client, objection)}</p>}
       </div>
 
-      <ContactLog clientId={client.ID_REGISTRO} history={history} onRegister={onRegister} />
+      <ContactLog clientId={client.ID_REGISTRO} history={fullHistory} onCancel={onCancel} onRegister={onRegister} />
 
-      <form className="space-y-2 rounded-xl border border-slate-200 p-3.5" onSubmit={ask}>
-        <label className="block text-xs font-bold text-slate-700" htmlFor="advisor-question">Consulta sobre este cliente</label>
-        <div className="flex gap-2">
-          <input autoComplete="off" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs outline-none focus:border-teal-600" id="advisor-question" maxLength="500" onChange={(event) => setQuestion(event.target.value)} placeholder="¿Qué tasa le ofrezco?" value={question} />
-          <button aria-label="Enviar consulta" className="inline-flex items-center rounded-lg bg-teal-700 px-3 text-white hover:bg-teal-800 disabled:opacity-40" disabled={!question.trim()} type="submit">
-            <Send aria-hidden="true" size={15} />
-          </button>
-        </div>
-        {answer && <p aria-live="polite" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-xs leading-5 text-blue-900">{answer}</p>}
-      </form>
+      <AgentChat client={client} history={history} reasons={reasons} />
     </article>
   )
 }

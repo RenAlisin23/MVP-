@@ -4,6 +4,8 @@ POST /cartera    CSV del mes (columnas del reto) -> {corte, resumen, columnas, f
 POST /razones    {"corte": "...", "ids": [...]}  -> {"razones": {id: [frases]}}  (se calcula solo para esos ids)
 POST /predecir   JSON {"clientes": [...]}        -> igual que /cartera, con razones incluidas (pocos clientes)
 GET  /contactos   historial de contactos;  POST /contactos {"cliente","canal","resultado","nota"} agrega uno
+POST /contactos/anular {"id"}  marca un registro equivocado como anulado (no se borra)
+POST /agente     {"pregunta", "cliente", "razones", "historial"} -> {"respuesta"}  (Claude Code de esta PC)
 GET  /salud, /modelo
 """
 import io, json, sys, threading, uuid
@@ -12,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import numpy as np, pandas as pd, lightgbm as lgb
 from preparar import preparar, faltantes, ORIGINALES
-import contactos, negocio
+import agente, contactos, negocio
 
 AQUI = Path(__file__).resolve().parent
 META = json.loads((AQUI / "modelo" / "meta.json").read_text(encoding="utf-8"))
@@ -100,7 +102,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/salud":
-            return self._enviar(200, {"ok": True, "version": META["version"]})
+            return self._enviar(200, {"ok": True, "version": META["version"], "agente": agente.disponible()})
         if self.path == "/contactos":
             return self._enviar(200, {"contactos": contactos.listar()})
         if self.path == "/modelo":
@@ -124,6 +126,17 @@ class Handler(BaseHTTPRequestHandler):
                     return self._enviar(404, {"error": "la cartera ya no está en memoria; vuelve a subirla"})
                 ids = [i for i in ids if i in df.index]
                 return self._enviar(200, {"razones": calcular_razones(df, ids) if ids else {}})
+            if ruta == "/contactos/anular":
+                return self._enviar(200, contactos.anular(json.loads(cuerpo).get("id")))
+            if ruta == "/agente":
+                p = json.loads(cuerpo)
+                if not isinstance(p.get("cliente"), dict):
+                    return self._enviar(400, {"error": "falta la ficha del cliente"})
+                try:
+                    texto = agente.responder(p.get("pregunta"), p["cliente"], p.get("razones") or [], p.get("historial") or [])
+                except RuntimeError as e:
+                    return self._enviar(503, {"error": str(e)})
+                return self._enviar(200, {"respuesta": texto})
             if ruta == "/contactos":
                 pedido = json.loads(cuerpo)
                 return self._enviar(201, contactos.registrar(pedido.get("cliente"), pedido.get("canal"),
@@ -146,7 +159,9 @@ class Handler(BaseHTTPRequestHandler):
             # en columnas: 68 mil clientes como registros pesan ~3 veces más
             self._enviar(200, {"corte": guardar_corte(df), "resumen": resumen(clientes),
                                "columnas": list(clientes.columns), "filas": clientes.to_numpy().tolist()})
-        except (ValueError, KeyError, json.JSONDecodeError, pd.errors.ParserError) as e:
+        except KeyError as e:
+            self._enviar(404 if ruta == "/contactos/anular" else 400, {"error": str(e).strip("'")})
+        except (ValueError, TypeError, json.JSONDecodeError, pd.errors.ParserError) as e:
             self._enviar(400, {"error": str(e)})
 
 

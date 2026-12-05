@@ -11,3 +11,11 @@ export function saveContact({ cliente, canal, resultado, nota }) {
     body: JSON.stringify({ cliente, canal, resultado, nota }),
   })
 }
+
+export function voidContact(id) {
+  return request('/contactos/anular', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id }),
+  })
+}

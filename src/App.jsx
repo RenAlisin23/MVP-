@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BarChart3, Briefcase, FileUp, Gauge, RotateCcw, ShieldCheck } from 'lucide-react'
+import { BarChart3, Briefcase, FileUp, Gauge, Moon, RotateCcw, ShieldCheck, Sun } from 'lucide-react'
 import EmptyState from './components/EmptyState'
 import { DEFAULT_SETTINGS } from './config'
 import { enrichClients } from './domain/campaign'
@@ -10,6 +10,7 @@ import { useCampaign } from './hooks/useCampaign'
 import { useContacts } from './hooks/useContacts'
 import { integerFormat } from './lib/format'
 import { scorePortfolio } from './services/modelApi'
+import { useTheme } from './lib/theme'
 
 const TABS = [
   { key: 'campaign', label: 'Campaña', icon: Gauge },
@@ -24,6 +25,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('campaign')
 
   const contacts = useContacts()
+  const { theme, toggle } = useTheme()
   const rows = useMemo(
     () => (portfolio ? enrichClients(portfolio.clients, settings.marginPct, contacts.history) : []),
     [portfolio, settings.marginPct, contacts.history],
@@ -49,7 +51,7 @@ export default function App() {
     : portfolio ? `${integerFormat.format(portfolio.summary.clientes)} clientes evaluados` : 'CSV con los datos del mes'
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#F4F6F9] text-slate-800">
+    <main className="min-h-screen overflow-x-hidden bg-[var(--page)] text-slate-800">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-[1600px] flex-col gap-4 px-4 py-5 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div className="flex items-center gap-3">
@@ -60,6 +62,15 @@ export default function App() {
             </div>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
+            <button
+              aria-label={theme === 'dark' ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+              onClick={toggle}
+              title={theme === 'dark' ? 'Modo claro' : 'Modo oscuro'}
+              type="button"
+            >
+              {theme === 'dark' ? <Sun aria-hidden="true" size={17} /> : <Moon aria-hidden="true" size={17} />}
+            </button>
             <label className={`flex min-w-72 cursor-pointer items-center gap-3 rounded-xl border bg-white px-4 py-3 shadow-sm transition hover:border-teal-300 ${status.loading ? 'pointer-events-none opacity-60' : 'border-slate-200'}`}>
               <span className="rounded-lg bg-teal-50 p-2 text-teal-700"><FileUp aria-hidden="true" size={19} /></span>
               <span className="min-w-0">

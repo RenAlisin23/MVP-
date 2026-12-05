@@ -4,6 +4,8 @@ import Pagination from '../../components/Pagination'
 import { segmentOf } from '../../domain/campaign'
 import { channelLabel, resultOf } from '../../domain/contacts'
 import { formatMoney, formatPct } from '../../lib/format'
+import InfoTip from '../../components/InfoTip'
+import { HELP } from '../../lib/help'
 
 function Status({ history }) {
   const last = history?.at(-1)
@@ -24,7 +26,7 @@ export default function CampaignTable({
     <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-3">
       <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <h2 className="text-sm font-bold text-slate-800">Campaña priorizada</h2>
+          <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">Campaña priorizada <InfoTip text={HELP.campaign} /></h2>
           <p className="mt-1 text-xs text-slate-500">{total.toLocaleString('es-PE')} clientes, del más probable al menos probable</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -52,8 +54,8 @@ export default function CampaignTable({
               <tr>
                 <th className="px-4 py-3 font-semibold">#</th>
                 <th className="px-4 py-3 font-semibold">Cliente</th>
-                <th className="px-4 py-3 font-semibold">Probabilidad</th>
-                <th className="px-4 py-3 font-semibold">Por qué</th>
+                <th className="px-4 py-3 font-semibold"><span className="flex items-center gap-1">Probabilidad <InfoTip text={HELP.probability} /></span></th>
+                <th className="px-4 py-3 font-semibold"><span className="flex items-center gap-1">Por qué <InfoTip text={HELP.why} /></span></th>
                 <th className="px-4 py-3 text-right font-semibold">Monto sugerido</th>
                 <th className="px-4 py-3 font-semibold">Estado</th>
               </tr>

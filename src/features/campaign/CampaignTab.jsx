@@ -8,6 +8,7 @@ import { downloadCsv, integerFormat } from '../../lib/format'
 import CampaignControls from './CampaignControls'
 import CampaignTable from './CampaignTable'
 import ClientAdvisor from './ClientAdvisor'
+import { HELP } from '../../lib/help'
 
 const EXPORT_COLUMNS = [
   'ID_REGISTRO', 'PROBABILIDAD', 'PROB_MODELO', 'SEGMENTO', 'PERFIL', 'PRODUCTO_SUGERIDO', 'MONTO_SUGERIDO',
@@ -27,7 +28,8 @@ export default function CampaignTab({ rows, campaign, pool, corte, settings, onS
   const pageCount = Math.ceil(matches.length / PAGE_SIZE)
   const currentPage = Math.min(page, Math.max(0, pageCount - 1))
   const visible = matches.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE)
-  const activeClient = campaign.find((row) => row.ID_REGISTRO === activeId) || visible[0] || null
+  // el cliente atendido sigue en la ficha aunque su respuesta lo mueva de puesto o lo saque de la campaña
+  const activeClient = (activeId && rows.find((row) => row.ID_REGISTRO === activeId)) || visible[0] || null
 
   const reasonIds = activeClient && !visible.includes(activeClient) ? [...visible, activeClient] : visible
   const reasons = useReasons(corte, reasonIds.map((row) => row.ID_REGISTRO))
@@ -51,11 +53,11 @@ export default function CampaignTab({ rows, campaign, pool, corte, settings, onS
       <CampaignControls onChange={changeSettings} settings={settings} />
 
       <section aria-label="Avance de la campaña" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        <KpiCard detail={`de ${integerFormat.format(pool.length)} elegibles`} icon={Users} label="Clientes en campaña" value={integerFormat.format(campaign.length)} />
-        <KpiCard detail="Aún sin contactar" icon={Clock} label="Por contactar" tone="slate" value={integerFormat.format(countBy(campaign, 'pendiente'))} />
-        <KpiCard detail="Contactados, sin cierre todavía" icon={PhoneCall} label="En gestión" tone="amber" value={integerFormat.format(countBy(campaign, 'gestion'))} />
-        <KpiCard detail="Registrados por los asesores" icon={CheckCircle2} label="Créditos cerrados" tone="green" value={integerFormat.format(countBy(campaign, 'cerrado'))} />
-        <KpiCard detail="En la campaña" icon={AlertTriangle} label="Riesgo de fuga" tone="red" value={integerFormat.format(campaign.filter((row) => row.ALERTA_FUGA).length)} />
+        <KpiCard detail={`de ${integerFormat.format(pool.length)} elegibles`} help={HELP.inCampaign} icon={Users} label="Clientes en campaña" value={integerFormat.format(campaign.length)} />
+        <KpiCard detail="Aún sin contactar" help={HELP.pending} icon={Clock} label="Por contactar" tone="slate" value={integerFormat.format(countBy(campaign, 'pendiente'))} />
+        <KpiCard detail="Contactados, sin cierre todavía" help={HELP.inProgress} icon={PhoneCall} label="En gestión" tone="amber" value={integerFormat.format(countBy(campaign, 'gestion'))} />
+        <KpiCard detail="Registrados por los asesores" help={HELP.closed} icon={CheckCircle2} label="Créditos cerrados" tone="green" value={integerFormat.format(countBy(campaign, 'cerrado'))} />
+        <KpiCard detail="En la campaña" help={HELP.leak} icon={AlertTriangle} label="Riesgo de fuga" tone="red" value={integerFormat.format(campaign.filter((row) => row.ALERTA_FUGA).length)} />
       </section>
 
       {contacts.error && <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">No se pudo leer el historial de contactos: {contacts.error}</p>}
@@ -79,9 +81,11 @@ export default function CampaignTab({ rows, campaign, pool, corte, settings, onS
         />
         <ClientAdvisor
           client={activeClient}
+          fullHistory={activeClient ? contacts.fullHistory.get(activeClient.ID_REGISTRO) : []}
           history={activeClient ? contacts.history.get(activeClient.ID_REGISTRO) : []}
           key={activeClient?.ID_REGISTRO ?? 'vacio'}
-          onRegister={contacts.register}
+          onCancel={contacts.cancel}
+          onRegister={(contact) => { setActiveId(contact.cliente); return contacts.register(contact) }}
           reasons={activeClient ? reasons[activeClient.ID_REGISTRO] : null}
         />
       </section>

@@ -1,16 +1,20 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, Database, Gauge, ShieldAlert } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { tooltipStyle, useTheme } from '../../lib/theme'
 import EmptyState from '../../components/EmptyState'
 import KpiCard from '../../components/KpiCard'
 import Pagination from '../../components/Pagination'
 import { BASE_CONVERSION_RATE, PAGE_SIZE } from '../../config'
 import { probabilityDistribution } from '../../domain/campaign'
 import { formatMoney, formatPct, integerFormat, numberFormat } from '../../lib/format'
+import InfoTip from '../../components/InfoTip'
+import { HELP } from '../../lib/help'
 
 const PROTECTION_THRESHOLD = 0.4
 
 export default function GovernanceTab({ rows, summary, excludeRed }) {
+  const { chart } = useTheme()
   const [page, setPage] = useState(0)
   const distribution = useMemo(() => probabilityDistribution(rows), [rows])
   const red = useMemo(() => rows.filter((row) => row.RIESGO_ETICO), [rows])
@@ -22,23 +26,23 @@ export default function GovernanceTab({ rows, summary, excludeRed }) {
   return (
     <div className="space-y-5">
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard detail={`Alta ${integerFormat.format(summary.segmento_alta)} · media ${integerFormat.format(summary.segmento_media)} · baja ${integerFormat.format(summary.segmento_baja)}`} icon={Database} label="Clientes evaluados" tone="slate" value={integerFormat.format(summary.clientes)} />
-        <KpiCard detail={`Probabilidad media ${formatPct(meanProbability)} · tasa real de agosto ${formatPct(BASE_CONVERSION_RATE)}`} icon={Gauge} label="Créditos esperados el próximo mes" value={numberFormat.format(summary.esperados)} />
-        <KpiCard detail={excludeRed ? 'Fuera de la campaña' : 'Exclusión desactivada en la campaña'} icon={ShieldAlert} label="Capacidad de pago en rojo" tone="red" value={integerFormat.format(red.length)} />
-        <KpiCard detail="Menos del 20 % de su deuda con el banco y consumo en 2 o más entidades" icon={AlertTriangle} label="Riesgo de fuga" tone="amber" value={integerFormat.format(leaks)} />
+        <KpiCard detail={`Alta ${integerFormat.format(summary.segmento_alta)} · media ${integerFormat.format(summary.segmento_media)} · baja ${integerFormat.format(summary.segmento_baja)}`} help={HELP.evaluated} icon={Database} label="Clientes evaluados" tone="slate" value={integerFormat.format(summary.clientes)} />
+        <KpiCard detail={`Probabilidad media ${formatPct(meanProbability)} · tasa real de agosto ${formatPct(BASE_CONVERSION_RATE)}`} help={HELP.monthExpected} icon={Gauge} label="Créditos esperados el próximo mes" value={numberFormat.format(summary.esperados)} />
+        <KpiCard detail={excludeRed ? 'Fuera de la campaña' : 'Exclusión desactivada en la campaña'} help={HELP.red} icon={ShieldAlert} label="Capacidad de pago en rojo" tone="red" value={integerFormat.format(red.length)} />
+        <KpiCard detail="Menos del 20 % de su deuda con el banco y consumo en 2 o más entidades" help={HELP.leak} icon={AlertTriangle} label="Riesgo de fuga" tone="amber" value={integerFormat.format(leaks)} />
       </section>
 
       <article className="min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-        <h3 className="text-sm font-bold text-slate-800">Distribución de probabilidades</h3>
+        <h3 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">Distribución de probabilidades <InfoTip text={HELP.distribution} /></h3>
         <p className="mt-1 mb-4 text-xs text-slate-500">Clientes por rango de probabilidad de tomar un nuevo crédito</p>
         <div className="h-72 min-w-0">
           <ResponsiveContainer height="100%" width="100%">
             <BarChart data={distribution} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
-              <CartesianGrid stroke="#E2E8F0" strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="rango" tick={{ fill: '#64748B', fontSize: 10 }} />
-              <YAxis allowDecimals={false} tick={{ fill: '#64748B', fontSize: 11 }} />
-              <Tooltip formatter={(value) => [`${integerFormat.format(value)} clientes`, 'Clientes']} />
-              <Bar dataKey="clientes" fill="#0F766E" radius={[5, 5, 0, 0]} />
+              <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="rango" tick={{ fill: chart.tick, fontSize: 10 }} />
+              <YAxis allowDecimals={false} tick={{ fill: chart.tick, fontSize: 11 }} />
+              <Tooltip {...tooltipStyle(chart)} formatter={(value) => [`${integerFormat.format(value)} clientes`, 'Clientes']} />
+              <Bar dataKey="clientes" fill={chart.primary} radius={[5, 5, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -47,7 +51,7 @@ export default function GovernanceTab({ rows, summary, excludeRed }) {
       <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-4 sm:px-5">
           <div>
-            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800"><ShieldAlert className="text-red-600" size={17} /> Clientes protegidos</h3>
+            <h3 className="flex items-center gap-2 text-sm font-bold text-slate-800"><ShieldAlert className="text-red-600" size={17} /> Clientes protegidos <InfoTip text={HELP.protected} /></h3>
             <p className="mt-1 text-xs text-slate-500">
               Probabilidad mayor a {formatPct(PROTECTION_THRESHOLD)} pero capacidad de pago en rojo: {excludeRed ? 'no se contactan para no sobreendeudarlos.' : 'la exclusión está desactivada.'}
             </p>
