@@ -60,9 +60,21 @@ def guardar_corte(df):
     return corte
 
 
+def leer_csv(cuerpo):
+    """CSV con comas y punto decimal, o el de Excel en español (punto y coma y coma decimal); UTF-8 o Windows-1252."""
+    try:
+        texto = cuerpo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        texto = cuerpo.decode("cp1252")
+    encabezado = texto.split("\n", 1)[0]
+    excel = encabezado.count(";") > encabezado.count(",")
+    return pd.read_csv(io.StringIO(texto), sep=";" if excel else ",", decimal="," if excel else ".",
+                       dtype={"ID_REGISTRO": str})
+
+
 def leer_tabla(ruta, cuerpo):
     if ruta == "/cartera":
-        return pd.read_csv(io.BytesIO(cuerpo), dtype={"ID_REGISTRO": str})
+        return leer_csv(cuerpo)
     datos = json.loads(cuerpo)
     filas = datos.get("clientes", datos) if isinstance(datos, dict) else datos
     return pd.DataFrame(filas if isinstance(filas, list) else [filas])

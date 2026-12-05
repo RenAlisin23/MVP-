@@ -32,5 +32,8 @@ Volver a entrenar (necesita los datos del reto y el procesamiento del notebook 0
 | POST | `/predecir` | JSON `{"clientes": [...]}` | resumen + clientes con razones (para pocos clientes) |
 | GET | `/salud`, `/modelo` | — | estado y datos del modelo |
 
+El CSV puede venir con comas y punto decimal, o como lo guarda Excel en español (punto y coma y coma decimal),
+en UTF-8 o Windows-1252. No hace falta limpiarlo: `preparar.py` aplica la misma limpieza del notebook 01.
+
 Las razones se calculan solo para los clientes que se piden (los que se ven en pantalla), por eso la carga es rápida.
 El servicio guarda los 2 últimos cortes en memoria; si se reinicia, hay que volver a subir el CSV.
