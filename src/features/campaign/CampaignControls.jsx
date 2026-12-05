@@ -1,8 +1,7 @@
 import { Filter } from 'lucide-react'
 import SelectFilter from '../../components/SelectFilter'
 import { PRODUCTS, PROFILES, SEGMENTS } from '../../domain/campaign'
-
-const inputClass = 'w-full rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100'
+import { STATUS_FILTERS } from '../../domain/contacts'
 const asOptions = (values) => values.map((value) => ({ value, label: value }))
 
 export default function CampaignControls({ settings, onChange }) {
@@ -12,7 +11,7 @@ export default function CampaignControls({ settings, onChange }) {
         <Filter aria-hidden="true" className="text-teal-700" size={18} />
         <h2 className="text-sm font-bold text-slate-800">Controles de campaña</h2>
       </div>
-      <div className="grid gap-5 xl:grid-cols-[1.15fr_0.8fr_0.8fr_1.8fr]">
+      <div className="grid gap-5 xl:grid-cols-2">
         <label className="min-w-0">
           <span className="mb-2 flex items-center justify-between gap-3 text-xs font-semibold text-slate-600">
             <span>Capacidad de contacto</span>
@@ -27,14 +26,6 @@ export default function CampaignControls({ settings, onChange }) {
             value={settings.capacity}
           />
         </label>
-        <label>
-          <span className="mb-2 block text-xs font-semibold text-slate-600">Costo por contacto (S/)</span>
-          <input className={inputClass} min="0" onChange={(event) => onChange({ contactCost: Math.max(0, Number(event.target.value) || 0) })} step="0.1" type="number" value={settings.contactCost} />
-        </label>
-        <label>
-          <span className="mb-2 block text-xs font-semibold text-slate-600">Margen neto sobre monto (%)</span>
-          <input className={inputClass} min="0" onChange={(event) => onChange({ marginPct: Math.max(0, Number(event.target.value) || 0) })} step="0.1" type="number" value={settings.marginPct} />
-        </label>
         <label className="flex min-w-0 cursor-pointer items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
           <span className="min-w-0">
             <span className="block text-xs font-semibold text-slate-700">Excluir capacidad de pago en rojo</span>
@@ -44,7 +35,8 @@ export default function CampaignControls({ settings, onChange }) {
           <span aria-hidden="true" className={`relative h-6 w-11 shrink-0 rounded-full transition ${settings.excludeRed ? 'bg-teal-700' : 'bg-slate-300'} after:absolute after:top-0.5 after:left-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition ${settings.excludeRed ? 'after:translate-x-5' : ''}`} />
         </label>
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <SelectFilter allLabel="Estado · Todos" label="Estado" onChange={(status) => onChange({ status })} options={STATUS_FILTERS} value={settings.status} />
         <SelectFilter allLabel="Prioridad · Todas" label="Prioridad" onChange={(segment) => onChange({ segment })} options={SEGMENTS.map((s) => ({ value: s.key, label: s.label }))} value={settings.segment} />
         <SelectFilter allLabel="Perfil · Todos" label="Perfil" onChange={(profile) => onChange({ profile })} options={asOptions(PROFILES)} value={settings.profile} />
         <SelectFilter allLabel="Producto · Todos" label="Producto sugerido" onChange={(product) => onChange({ product })} options={asOptions(PRODUCTS)} value={settings.product} />

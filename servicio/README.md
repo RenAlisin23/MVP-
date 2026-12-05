@@ -21,6 +21,7 @@ Volver a entrenar (necesita los datos del reto y el procesamiento del notebook 0
 | `api.py` | HTTP: rutas, validación de la entrada, cortes en memoria |
 | `preparar.py` | Limpieza y variables nuevas (igual al notebook 01) |
 | `negocio.py` | Ficha comercial, semáforo de capacidad de pago, riesgo de fuga y razones en frases |
+| `contactos.py` | Historial de contactos (SQLite en `datos/contactos.db`, fuera de git); solo se agrega, nunca se borra |
 | `modelo/` | Modelo entrenado (`lgbm.txt`) y metadatos (`meta.json`) |
 
 ## Rutas
@@ -30,7 +31,13 @@ Volver a entrenar (necesita los datos del reto y el procesamiento del notebook 0
 | POST | `/cartera` | CSV del mes (mismas columnas que los datos del reto) | `corte`, `resumen`, `columnas` + `filas`: ficha y probabilidad, de mayor a menor |
 | POST | `/razones` | `{"corte": "...", "ids": [...]}` (máx. 500) | `{"razones": {id: [frases]}}` |
 | POST | `/predecir` | JSON `{"clientes": [...]}` | resumen + clientes con razones (para pocos clientes) |
+| GET | `/contactos` | — | `{"contactos": [...]}` todo el historial |
+| POST | `/contactos` | `{"cliente", "canal", "resultado", "nota"}` | el registro guardado, con fecha |
 | GET | `/salud`, `/modelo` | — | estado y datos del modelo |
+
+Canales: `llamada`, `whatsapp`, `sms`, `correo`. Resultados: `no_contesto`, `contesto`, `interesado`, `no_interesado`,
+`cerrado`. La app ajusta la probabilidad del modelo según el último resultado (factores en `src/config.js`,
+supuestos iniciales a recalibrar con este mismo historial).
 
 El CSV puede venir con comas y punto decimal, o como lo guarda Excel en español (punto y coma y coma decimal),
 en UTF-8 o Windows-1252. No hace falta limpiarlo: `preparar.py` aplica la misma limpieza del notebook 01.

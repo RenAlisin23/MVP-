@@ -1,18 +1,5 @@
-import { API_URL, MAX_UPLOAD_MB } from '../config'
-
-async function request(path, options) {
-  let response
-  try {
-    response = await fetch(`${API_URL}${path}`, options)
-  } catch {
-    throw new Error(`No hay conexión con el servicio del modelo (${API_URL}).`)
-  }
-  const data = await response.json()
-  if (!response.ok) {
-    throw new Error(data.columnas ? `${data.error}: ${data.columnas.join(', ')}` : data.error)
-  }
-  return data
-}
+import { MAX_UPLOAD_MB } from '../config'
+import { request } from './http'
 
 // Tabla de clientes del mes -> probabilidad del modelo + ficha comercial, ordenados de mayor a menor probabilidad
 export async function scorePortfolio(file) {

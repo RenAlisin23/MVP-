@@ -1,15 +1,19 @@
 import { useMemo, useState } from 'react'
-import { BarChart3, FileUp, Gauge, RotateCcw, ShieldCheck } from 'lucide-react'
+import { BarChart3, Briefcase, FileUp, Gauge, RotateCcw, ShieldCheck } from 'lucide-react'
 import EmptyState from './components/EmptyState'
 import { DEFAULT_SETTINGS } from './config'
 import { enrichClients } from './domain/campaign'
 import CampaignTab from './features/campaign/CampaignTab'
 import GovernanceTab from './features/governance/GovernanceTab'
+import ManagementTab from './features/management/ManagementTab'
+import { useCampaign } from './hooks/useCampaign'
+import { useContacts } from './hooks/useContacts'
 import { integerFormat } from './lib/format'
 import { scorePortfolio } from './services/modelApi'
 
 const TABS = [
   { key: 'campaign', label: 'Campaña', icon: Gauge },
+  { key: 'management', label: 'Resumen gerencial', icon: Briefcase },
   { key: 'governance', label: 'Cartera y gobernanza', icon: ShieldCheck },
 ]
 
@@ -19,7 +23,13 @@ export default function App() {
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [activeTab, setActiveTab] = useState('campaign')
 
-  const rows = useMemo(() => (portfolio ? enrichClients(portfolio.clients, settings.marginPct) : []), [portfolio, settings.marginPct])
+  const contacts = useContacts()
+  const rows = useMemo(
+    () => (portfolio ? enrichClients(portfolio.clients, settings.marginPct, contacts.history) : []),
+    [portfolio, settings.marginPct, contacts.history],
+  )
+  const campaign = useCampaign(rows, settings)
+  const updateSettings = (patch) => setSettings((current) => ({ ...current, ...patch }))
 
   async function handleUpload(event) {
     const file = event.target.files?.[0]
@@ -95,7 +105,9 @@ export default function App() {
             <EmptyState message={status.loading ? 'Evaluando clientes…' : 'Carga los datos de clientes del mes para ver a quién contactar primero.'} />
           </section>
         ) : activeTab === 'campaign' ? (
-          <CampaignTab key={portfolio.corte} corte={portfolio.corte} onSettings={(patch) => setSettings((s) => ({ ...s, ...patch }))} rows={rows} settings={settings} />
+          <CampaignTab {...campaign} contacts={contacts} corte={portfolio.corte} key={portfolio.corte} onSettings={updateSettings} rows={rows} settings={settings} />
+        ) : activeTab === 'management' ? (
+          <ManagementTab {...campaign} onSettings={updateSettings} records={contacts.records} settings={settings} />
         ) : (
           <GovernanceTab key={portfolio.corte} excludeRed={settings.excludeRed} rows={rows} summary={portfolio.summary} />
         )}

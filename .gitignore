@@ -29,4 +29,5 @@ simulacion_temporal/
 
 # Python
 __pycache__/
+servicio/datos/
 *.pyc

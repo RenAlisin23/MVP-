@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { AlertTriangle, ChevronDown, Copy, Gauge, Send, ShieldCheck, Sparkles } from 'lucide-react'
+import { AlertTriangle, ChevronDown, Copy, Send, ShieldCheck, Sparkles } from 'lucide-react'
 import EmptyState from '../../components/EmptyState'
-import { monthlyPayment, segmentOf } from '../../domain/campaign'
+import { segmentOf } from '../../domain/campaign'
 import { OBJECTIONS, getAgentReply, getObjectionReply, getScript } from '../../domain/advisor'
-import { formatMoney, formatPct, formatRate, preciseCurrency } from '../../lib/format'
+import { formatMoney, formatPct, formatRate } from '../../lib/format'
+import ContactLog from './ContactLog'
 
 const SEMAFORO_STYLE = { Verde: 'text-emerald-700', 'Ámbar': 'text-amber-700', Rojo: 'text-red-700' }
 
@@ -17,10 +18,9 @@ function Fact({ label, value, className = 'text-slate-800' }) {
 }
 
 // key={cliente} desde el padre: al cambiar de cliente se reinicia el estado local
-export default function ClientAdvisor({ client, reasons }) {
+export default function ClientAdvisor({ client, reasons, history, onRegister }) {
   const [objection, setObjection] = useState('')
   const [copyMessage, setCopyMessage] = useState('')
-  const [offerRate, setOfferRate] = useState(client?.TASA_OFERTA ?? 20)
   const [question, setQuestion] = useState('')
   const [answer, setAnswer] = useState('')
 
@@ -33,8 +33,6 @@ export default function ClientAdvisor({ client, reasons }) {
   }
 
   const segment = segmentOf(client.SEGMENTO)
-  const payment = monthlyPayment(client.MONTO_SUGERIDO, offerRate, client.PLAZO_SUGERIDO_MESES)
-  const paymentShare = client.INGRESO ? payment / client.INGRESO : null
 
   async function copyScript() {
     try {
@@ -60,6 +58,9 @@ export default function ClientAdvisor({ client, reasons }) {
         <div className="text-right">
           <p className="text-2xl font-bold text-teal-800">{formatPct(client.PROBABILIDAD)}</p>
           <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${segment.badge}`}>Prioridad {segment.label.toLowerCase()}</span>
+          {client.PROBABILIDAD !== client.PROB_MODELO && (
+            <p className="mt-1 text-[10px] text-slate-400">Modelo {formatPct(client.PROB_MODELO)}, ajustada por su respuesta</p>
+          )}
         </div>
       </div>
 
@@ -111,24 +112,7 @@ export default function ClientAdvisor({ client, reasons }) {
         {objection && <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{getObjectionReply(client, objection)}</p>}
       </div>
 
-      <section aria-label="Simulador de cuota" className="rounded-xl border border-teal-200 bg-teal-50/60 p-3.5">
-        <p className="mb-3 flex items-center gap-2 text-xs font-bold text-slate-800"><Gauge className="text-teal-700" size={16} /> Simulador de cuota</p>
-        <label className="block">
-          <span className="mb-2 flex items-center justify-between text-xs text-slate-600">
-            <span>Tasa ofrecida (TEA) · {formatMoney(client.MONTO_SUGERIDO)} a {client.PLAZO_SUGERIDO_MESES} meses</span>
-            <span className="rounded-full bg-white px-2.5 py-1 font-bold text-teal-800">{offerRate.toFixed(1)}%</span>
-          </span>
-          <input aria-label="Tasa ofrecida" className="h-2 w-full cursor-pointer accent-teal-700" max="80" min="5" onChange={(event) => setOfferRate(Number(event.target.value))} step="0.5" type="range" value={offerRate} />
-        </label>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          <Fact label="Cuota mensual" value={preciseCurrency.format(payment)} />
-          <Fact
-            className={paymentShare > 0.3 ? 'text-red-700' : 'text-emerald-700'}
-            label="Cuota / ingreso"
-            value={paymentShare == null ? '—' : formatPct(paymentShare)}
-          />
-        </div>
-      </section>
+      <ContactLog clientId={client.ID_REGISTRO} history={history} onRegister={onRegister} />
 
       <form className="space-y-2 rounded-xl border border-slate-200 p-3.5" onSubmit={ask}>
         <label className="block text-xs font-bold text-slate-700" htmlFor="advisor-question">Consulta sobre este cliente</label>

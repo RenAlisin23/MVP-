@@ -2,17 +2,30 @@ import { AlertTriangle, ArrowDownToLine, Search } from 'lucide-react'
 import EmptyState from '../../components/EmptyState'
 import Pagination from '../../components/Pagination'
 import { segmentOf } from '../../domain/campaign'
-import { formatMoney, formatPct, preciseCurrency } from '../../lib/format'
+import { channelLabel, resultOf } from '../../domain/contacts'
+import { formatMoney, formatPct } from '../../lib/format'
+
+function Status({ history }) {
+  const last = history?.at(-1)
+  if (!last) return <span className="text-slate-400">Por contactar</span>
+  const result = resultOf(last.resultado)
+  return (
+    <>
+      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${result.badge}`}>{result.label}</span>
+      <span className="mt-1 block text-[10px] text-slate-400">{channelLabel(last.canal)} · {history.length} contacto{history.length > 1 ? 's' : ''}</span>
+    </>
+  )
+}
 
 export default function CampaignTable({
-  rows, total, rank, page, pageCount, onPage, search, onSearch, reasons, activeId, onSelect, onExport, onDownloadAll,
+  rows, total, rank, page, pageCount, onPage, search, onSearch, reasons, history, activeId, onSelect, onExport, onDownloadAll,
 }) {
   return (
     <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-3">
       <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <h2 className="text-sm font-bold text-slate-800">Campaña priorizada</h2>
-          <p className="mt-1 text-xs text-slate-500">{total.toLocaleString('es-PE')} clientes a contactar, del más probable al menos probable</p>
+          <p className="mt-1 text-xs text-slate-500">{total.toLocaleString('es-PE')} clientes, del más probable al menos probable</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <label className="relative min-w-0 flex-1 sm:w-44 sm:flex-none">
@@ -42,13 +55,14 @@ export default function CampaignTable({
                 <th className="px-4 py-3 font-semibold">Probabilidad</th>
                 <th className="px-4 py-3 font-semibold">Por qué</th>
                 <th className="px-4 py-3 text-right font-semibold">Monto sugerido</th>
-                <th className="px-4 py-3 text-right font-semibold">Ganancia esp.</th>
+                <th className="px-4 py-3 font-semibold">Estado</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {rows.map((row) => {
                 const segment = segmentOf(row.SEGMENTO)
                 const active = row.ID_REGISTRO === activeId
+                const adjusted = row.PROBABILIDAD !== row.PROB_MODELO
                 return (
                   <tr aria-selected={active} className={`cursor-pointer align-top transition hover:bg-teal-50/60 ${active ? 'bg-teal-50' : ''}`} key={row.ID_REGISTRO} onClick={() => onSelect(row.ID_REGISTRO)}>
                     <td className="px-4 py-3 text-slate-400">{rank.get(row.ID_REGISTRO)}</td>
@@ -64,6 +78,7 @@ export default function CampaignTable({
                         </div>
                         <span className="font-semibold text-slate-700">{formatPct(row.PROBABILIDAD)}</span>
                       </div>
+                      {adjusted && <span className="mt-1 block text-[10px] text-slate-400">Modelo: {formatPct(row.PROB_MODELO)}</span>}
                     </td>
                     <td className="px-4 py-3 text-slate-600">
                       {reasons[row.ID_REGISTRO]
@@ -71,7 +86,7 @@ export default function CampaignTable({
                         : <span className="text-slate-300">…</span>}
                     </td>
                     <td className="px-4 py-3 text-right text-slate-700">{formatMoney(row.MONTO_SUGERIDO)}</td>
-                    <td className="px-4 py-3 text-right font-semibold text-teal-800">{preciseCurrency.format(row.GANANCIA_ESPERADA)}</td>
+                    <td className="px-4 py-3"><Status history={history.get(row.ID_REGISTRO)} /></td>
                   </tr>
                 )
               })}

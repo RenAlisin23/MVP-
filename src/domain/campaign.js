@@ -1,3 +1,5 @@
+import { adjustedProbability, statusGroup } from './contacts'
+
 export const SEGMENTS = [
   { key: 'alta', label: 'Alta', color: '#0F766E', badge: 'bg-teal-50 text-teal-800' },
   { key: 'media', label: 'Media', color: '#D97706', badge: 'bg-amber-50 text-amber-800' },
@@ -8,16 +10,27 @@ export const segmentOf = (key) => SEGMENTS.find((segment) => segment.key === key
 export const PROFILES = ['Multibanco', 'Usuario de tarjeta', 'Exclusivo del banco', 'Tradicional']
 export const PRODUCTS = ['Préstamo personal', 'Compra de deuda']
 
+// PROB_MODELO: salida del modelo. PROBABILIDAD: ajustada por la última respuesta del cliente (ordena la campaña).
 // Ganancia esperada de ofrecerle el crédito: probabilidad × monto sugerido × margen
-export function enrichClients(clients, marginPct) {
-  return clients.map((client) => ({
-    ...client,
-    GANANCIA_ESPERADA: client.PROBABILIDAD * (client.MONTO_SUGERIDO ?? 0) * (marginPct / 100),
-    RIESGO_ETICO: client.SEMAFORO === 'Rojo',
-  }))
+export function enrichClients(clients, marginPct, history) {
+  return clients
+    .map((client) => {
+      const lastResult = history.get(client.ID_REGISTRO)?.at(-1).resultado ?? null
+      const probability = adjustedProbability(client.PROBABILIDAD, lastResult)
+      return {
+        ...client,
+        PROB_MODELO: client.PROBABILIDAD,
+        PROBABILIDAD: probability,
+        ULTIMO_RESULTADO: lastResult,
+        ESTADO: statusGroup(lastResult),
+        GANANCIA_ESPERADA: probability * (client.MONTO_SUGERIDO ?? 0) * (marginPct / 100),
+        RIESGO_ETICO: client.SEMAFORO === 'Rojo',
+      }
+    })
+    .sort((a, b) => b.PROBABILIDAD - a.PROBABILIDAD)
 }
 
-// Conserva el orden del modelo (probabilidad de mayor a menor)
+// Conserva el orden de probabilidad (de mayor a menor)
 export function filterPool(rows, settings) {
   return rows.filter((row) => (
     (!settings.excludeRed || !row.RIESGO_ETICO)
@@ -25,6 +38,7 @@ export function filterPool(rows, settings) {
     && (!settings.profile || row.PERFIL === settings.profile)
     && (!settings.product || row.PRODUCTO_SUGERIDO === settings.product)
     && (!settings.onlyLeak || row.ALERTA_FUGA)
+    && (!settings.status || row.ESTADO === settings.status)
   ))
 }
 
@@ -74,7 +88,7 @@ export function gainBy(campaign, key) {
 
 export function probabilityDistribution(rows) {
   const bins = Array.from({ length: 10 }, (_, i) => ({ rango: `${i * 10}–${(i + 1) * 10}%`, clientes: 0 }))
-  for (const row of rows) bins[Math.min(9, Math.floor(row.PROBABILIDAD * 10))].clientes += 1
+  for (const row of rows) bins[Math.min(9, Math.floor(row.PROB_MODELO * 10))].clientes += 1
   return bins
 }
 

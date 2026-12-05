@@ -1,33 +1,27 @@
 import { useMemo, useState } from 'react'
 import Papa from 'papaparse'
-import { AlertTriangle, ArrowUpRight, BadgeCheck, CircleDollarSign, HandCoins, Users } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Clock, PhoneCall, Users } from 'lucide-react'
 import KpiCard from '../../components/KpiCard'
 import { PAGE_SIZE } from '../../config'
-import { campaignMetrics, campaignSize, filterPool, gainBy, profitCurve } from '../../domain/campaign'
 import { useReasons } from '../../hooks/useReasons'
-import { currency, downloadCsv, integerFormat, numberFormat } from '../../lib/format'
-import CampaignCharts from './CampaignCharts'
+import { downloadCsv, integerFormat } from '../../lib/format'
 import CampaignControls from './CampaignControls'
 import CampaignTable from './CampaignTable'
 import ClientAdvisor from './ClientAdvisor'
 
 const EXPORT_COLUMNS = [
-  'ID_REGISTRO', 'PROBABILIDAD', 'SEGMENTO', 'PERFIL', 'PRODUCTO_SUGERIDO', 'MONTO_SUGERIDO', 'PLAZO_SUGERIDO_MESES',
-  'TASA_OFERTA', 'GANANCIA_ESPERADA', 'SEMAFORO', 'ALERTA_FUGA',
+  'ID_REGISTRO', 'PROBABILIDAD', 'PROB_MODELO', 'SEGMENTO', 'PERFIL', 'PRODUCTO_SUGERIDO', 'MONTO_SUGERIDO',
+  'PLAZO_SUGERIDO_MESES', 'TASA_OFERTA', 'SEMAFORO', 'ALERTA_FUGA', 'ULTIMO_RESULTADO',
 ]
 
-export default function CampaignTab({ rows, corte, settings, onSettings }) {
+const countBy = (rows, status) => rows.filter((row) => row.ESTADO === status).length
+
+export default function CampaignTab({ rows, campaign, pool, corte, settings, onSettings, contacts }) {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
   const [activeId, setActiveId] = useState('')
 
-  const pool = useMemo(() => filterPool(rows, settings), [rows, settings])
-  const campaign = useMemo(() => pool.slice(0, campaignSize(pool, settings.capacity)), [pool, settings.capacity])
   const rank = useMemo(() => new Map(campaign.map((row, i) => [row.ID_REGISTRO, i + 1])), [campaign])
-  const metrics = useMemo(() => campaignMetrics(campaign, pool, settings), [campaign, pool, settings])
-  const curve = useMemo(() => profitCurve(pool, settings), [pool, settings])
-  const gainByProfile = useMemo(() => gainBy(campaign, 'PERFIL'), [campaign])
-
   const term = search.trim().toLowerCase()
   const matches = useMemo(() => (term ? campaign.filter((row) => row.ID_REGISTRO.toLowerCase().includes(term)) : campaign), [campaign, term])
   const pageCount = Math.ceil(matches.length / PAGE_SIZE)
@@ -49,27 +43,27 @@ export default function CampaignTab({ rows, corte, settings, onSettings }) {
   }
 
   function downloadAll() {
-    downloadCsv(Papa.unparse(rows.map((row) => ({ ID_REGISTRO: row.ID_REGISTRO, PROBABILIDAD: row.PROBABILIDAD }))), 'probabilidades-cartera.csv')
+    downloadCsv(Papa.unparse(rows.map((row) => ({ ID_REGISTRO: row.ID_REGISTRO, PROBABILIDAD: row.PROB_MODELO }))), 'probabilidades-cartera.csv')
   }
 
   return (
     <div className="space-y-5">
       <CampaignControls onChange={changeSettings} settings={settings} />
 
-      <section aria-label="Indicadores de campaña" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
-        <KpiCard detail={`de ${integerFormat.format(pool.length)} elegibles`} icon={Users} label="Clientes a contactar" value={integerFormat.format(campaign.length)} />
-        <KpiCard detail={`${numberFormat.format(metrics.baselineCredits)} si se llamara al azar`} icon={BadgeCheck} label="Créditos esperados" tone="slate" value={numberFormat.format(metrics.expectedCredits)} />
-        <KpiCard detail="Frente a llamar al azar" icon={ArrowUpRight} label="Ganancia extra" tone={metrics.extraGain >= 0 ? 'green' : 'red'} value={currency.format(metrics.extraGain)} />
-        <KpiCard detail={`Ya descontados ${currency.format(campaign.length * settings.contactCost)} de contacto`} icon={CircleDollarSign} label="Utilidad neta" value={currency.format(metrics.modelUtility)} />
-        <KpiCard detail="En la campaña" icon={AlertTriangle} label="Riesgo de fuga" tone="amber" value={integerFormat.format(metrics.leakAlerts)} />
-        <KpiCard detail="Promedio en la campaña" icon={HandCoins} label="Monto sugerido" tone="slate" value={currency.format(metrics.averageTicket)} />
+      <section aria-label="Avance de la campaña" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <KpiCard detail={`de ${integerFormat.format(pool.length)} elegibles`} icon={Users} label="Clientes en campaña" value={integerFormat.format(campaign.length)} />
+        <KpiCard detail="Aún sin contactar" icon={Clock} label="Por contactar" tone="slate" value={integerFormat.format(countBy(campaign, 'pendiente'))} />
+        <KpiCard detail="Contactados, sin cierre todavía" icon={PhoneCall} label="En gestión" tone="amber" value={integerFormat.format(countBy(campaign, 'gestion'))} />
+        <KpiCard detail="Registrados por los asesores" icon={CheckCircle2} label="Créditos cerrados" tone="green" value={integerFormat.format(countBy(campaign, 'cerrado'))} />
+        <KpiCard detail="En la campaña" icon={AlertTriangle} label="Riesgo de fuga" tone="red" value={integerFormat.format(campaign.filter((row) => row.ALERTA_FUGA).length)} />
       </section>
 
-      <CampaignCharts curve={curve} gainByProfile={gainByProfile} />
+      {contacts.error && <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">No se pudo leer el historial de contactos: {contacts.error}</p>}
 
       <section aria-label="Campaña y asesor" className="grid min-w-0 gap-5 xl:grid-cols-5">
         <CampaignTable
           activeId={activeClient?.ID_REGISTRO}
+          history={contacts.history}
           onDownloadAll={downloadAll}
           onExport={exportCampaign}
           onPage={setPage}
@@ -83,7 +77,13 @@ export default function CampaignTab({ rows, corte, settings, onSettings }) {
           search={search}
           total={campaign.length}
         />
-        <ClientAdvisor client={activeClient} key={activeClient?.ID_REGISTRO ?? 'vacio'} reasons={activeClient ? reasons[activeClient.ID_REGISTRO] : null} />
+        <ClientAdvisor
+          client={activeClient}
+          history={activeClient ? contacts.history.get(activeClient.ID_REGISTRO) : []}
+          key={activeClient?.ID_REGISTRO ?? 'vacio'}
+          onRegister={contacts.register}
+          reasons={activeClient ? reasons[activeClient.ID_REGISTRO] : null}
+        />
       </section>
     </div>
   )
