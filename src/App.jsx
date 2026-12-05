@@ -54,12 +54,12 @@ async function scoreWithModel(file) {
       body: file,
     })
   } catch {
-    throw new Error(`Predicciones: no se pudo conectar con el modelo en ${API_URL}. ¿Está corriendo servicio/api.py?`)
+    throw new Error(`Cartera: no se pudo conectar con el modelo en ${API_URL}. ¿Está corriendo servicio/api.py?`)
   }
   const data = await response.json()
   if (!response.ok) {
     const detail = data.columnas ? `${data.error}: ${data.columnas.join(', ')}` : data.error
-    throw new Error(`Predicciones: ${detail}`)
+    throw new Error(`Cartera: ${detail}`)
   }
   return {
     predictions: data.clientes.map((row) => ({ ID_REGISTRO: row.ID_REGISTRO, PROBABILIDAD: row.probabilidad })),
@@ -78,7 +78,7 @@ function ModelPanel({ result, onDownload }) {
   if (!result) {
     return (
       <section className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 shadow-sm">
-        Sube la cartera del mes en <strong>1. Predicciones</strong> (mismas columnas que prueba.csv).
+        Sube la tabla de datos de los clientes en <strong>1. Datos de clientes</strong> (mismas columnas que prueba.csv).
         El modelo calcula la probabilidad de cada cliente y los ordena por prioridad de contacto.
         <span className="mt-2 block text-xs">Servicio del modelo: {API_URL}</span>
       </section>
@@ -556,7 +556,7 @@ function App() {
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    const fileLabel = type === 'predictions' ? 'Predicciones' : 'Base CRM'
+    const fileLabel = type === 'predictions' ? 'Datos de clientes' : 'Base CRM'
     const expectedColumns = type === 'predictions' ? PREDICTION_COLUMNS : CRM_COLUMNS
     setUploadStatus((current) => ({ ...current, [type]: 'Procesando CSV…' }))
     setUploadErrors((current) => ({ ...current, [type]: '' }))
@@ -758,16 +758,16 @@ function App() {
           </div>
           <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:w-[min(100%,620px)]">
             <UploadCard
-              description="CSV · ID_REGISTRO, PROBABILIDAD o cartera del mes"
+              description="CSV · tabla del mes (como prueba.csv): el modelo calcula la probabilidad"
               error={uploadErrors.predictions}
-              label="1. Predicciones"
+              label="1. Datos de clientes"
               onChange={(event) => handleUpload(event, 'predictions')}
               status={uploadStatus.predictions}
             />
             <UploadCard
-              description="CSV · Base CRM de clientes"
+              description="Opcional · si no se sube, la ficha sale de los mismos datos"
               error={uploadErrors.crm}
-              label="2. Base CRM"
+              label="2. Base CRM (opcional)"
               onChange={(event) => handleUpload(event, 'crm')}
               status={uploadStatus.crm}
             />
@@ -1032,7 +1032,7 @@ function App() {
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <EmptyChart message="Carga ambos CSV o activa los datos demo para visualizar el análisis." />
+                <EmptyChart message="Sube los datos de clientes o activa los datos demo para visualizar el análisis." />
               )}
             </div>
           </article>
@@ -1336,7 +1336,7 @@ function App() {
 
             <section aria-label="Integridad del cruce dual CSV" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               <KpiCard
-                detail={hasData ? `${predictions.length} predicciones · ${crm.length} registros CRM` : 'Carga ambos archivos para calcular el cruce'}
+                detail={hasData ? `${predictions.length} predicciones · ${crm.length} registros CRM` : 'Sube los datos de clientes para calcular el cruce'}
                 icon={Database}
                 label="Registros Cruzados"
                 tone="blue"
@@ -1386,7 +1386,7 @@ function App() {
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <EmptyChart message="Carga ambos CSV o los datos demo para auditar la distribución de scores." />
+                    <EmptyChart message="Sube los datos de clientes o los datos demo para auditar la distribución de scores." />
                   )}
                 </div>
               </article>
@@ -1443,7 +1443,7 @@ function App() {
                   </table>
                 </div>
               ) : (
-                <div className="p-8"><EmptyChart message="Carga ambos CSV para revisar casos de alto score con semáforo Rojo." /></div>
+                <div className="p-8"><EmptyChart message="Sube los datos de clientes para revisar casos de alto score con semáforo Rojo." /></div>
               )}
             </section>
           </div>
