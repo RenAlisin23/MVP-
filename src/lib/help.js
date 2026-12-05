@@ -1,4 +1,3 @@
-// Qué indica cada sección e indicador (textos del "?")
 export const HELP = {
   controls: 'Cuántos clientes caben en la campaña (el % de la cartera que el equipo puede contactar) y filtros para enfocarla. Excluir capacidad de pago en rojo saca a quienes podrían sobreendeudarse.',
   inCampaign: 'Clientes que entran en la capacidad elegida, tomando primero a los de mayor probabilidad.',

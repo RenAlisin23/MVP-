@@ -52,7 +52,6 @@ function HistoryItem({ record, onCancel }) {
   )
 }
 
-// Abre WhatsApp o Gmail con el mensaje listo y deja el envío registrado en el historial
 function SendPanel({ channel, clientId, message, onRegister }) {
   const [to, setTo] = useState('')
   const [text, setText] = useState(message)

@@ -15,7 +15,7 @@ py api.py 8000 0.0.0.0        # para que otra PC de la red lo llame (sin autenti
 El asistente IA necesita Claude Code instalado y con sesión iniciada en la PC del servicio (`claude` en el PATH;
 otra ruta: variable `CLAUDE_CLI`; otro modelo: `CLAUDE_MODELO`). Usa la cuenta de esa PC.
 
-Volver a entrenar (necesita los datos del reto y el procesamiento del notebook 01): `py entrenar.py`.
+Volver a entrenar: `py entrenar.py`. Necesita los datos del reto y la salida del notebook 01 en `entrenamiento/` (ver `entrenamiento/README.md`).
 
 ## Archivos
 

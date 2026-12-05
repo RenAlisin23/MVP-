@@ -3,7 +3,6 @@ import { CONTACT_CHANNELS, CONTACT_RESULTS } from '../config'
 export const resultOf = (key) => CONTACT_RESULTS.find((result) => result.key === key)
 export const channelLabel = (key) => CONTACT_CHANNELS.find((channel) => channel.key === key)?.label ?? key
 
-// Historial por cliente, del más antiguo al más reciente
 export function historyByClient(records) {
   const byClient = new Map()
   for (const record of records) {
@@ -13,7 +12,6 @@ export function historyByClient(records) {
   return byClient
 }
 
-// Probabilidad del modelo ajustada por la última respuesta del cliente
 export function adjustedProbability(probability, lastResult) {
   const result = resultOf(lastResult)
   if (!result) return probability

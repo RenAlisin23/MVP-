@@ -31,3 +31,8 @@ simulacion_temporal/
 __pycache__/
 servicio/datos/
 *.pyc
+
+# Datos del reto y archivos generados al entrenar (no se suben)
+entrenamiento/datos/
+entrenamiento/procesado/
+entrenamiento/envios/

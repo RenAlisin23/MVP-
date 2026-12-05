@@ -1,0 +1,78 @@
+{
+ "AUC_logistica_woe": 0.7135,
+ "AUC_lightgbm": 0.7262,
+ "importancia": [
+  {
+   "variable": "CRECIMIENTO_DEUDA",
+   "baja_AUC": 0.0166,
+   "tasa_20_bajo": 0.345,
+   "tasa_20_alto": 0.114
+  },
+  {
+   "variable": "NROENT_DIR_CONSUMO_RCC_3M",
+   "baja_AUC": 0.0121,
+   "tasa_20_bajo": 0.073,
+   "tasa_20_alto": 0.335
+  },
+  {
+   "variable": "PROM_INC_RCC_ULT60M",
+   "baja_AUC": 0.0069,
+   "tasa_20_bajo": 0.243,
+   "tasa_20_alto": 0.114
+  },
+  {
+   "variable": "DESEMBOLSOS_POR_ANIO",
+   "baja_AUC": 0.0046,
+   "tasa_20_bajo": 0.144,
+   "tasa_20_alto": 0.238
+  },
+  {
+   "variable": "DELTA_INGRESO",
+   "baja_AUC": 0.0035,
+   "tasa_20_bajo": 0.405,
+   "tasa_20_alto": 0.607
+  },
+  {
+   "variable": "MTOUSO_TARJETA_RCC",
+   "baja_AUC": 0.0032,
+   "tasa_20_bajo": NaN,
+   "tasa_20_alto": 0.367
+  },
+  {
+   "variable": "SALDO_CONVENIO_PROM_RCC_ULT12M",
+   "baja_AUC": 0.0026,
+   "tasa_20_bajo": NaN,
+   "tasa_20_alto": 0.184
+  },
+  {
+   "variable": "INGRESO",
+   "baja_AUC": 0.0023,
+   "tasa_20_bajo": 0.171,
+   "tasa_20_alto": 0.227
+  },
+  {
+   "variable": "EDAD",
+   "baja_AUC": 0.002,
+   "tasa_20_bajo": 0.211,
+   "tasa_20_alto": 0.158
+  },
+  {
+   "variable": "SALDO_SOBRE_DESEMBOLSADO",
+   "baja_AUC": 0.0019,
+   "tasa_20_bajo": 0.222,
+   "tasa_20_alto": 0.167
+  },
+  {
+   "variable": "RATIOSALDO_RCC_3M",
+   "baja_AUC": 0.0014,
+   "tasa_20_bajo": 0.201,
+   "tasa_20_alto": 0.263
+  },
+  {
+   "variable": "CONSUMO_SOBRE_DEUDA",
+   "baja_AUC": 0.0013,
+   "tasa_20_bajo": 0.154,
+   "tasa_20_alto": 0.157
+  }
+ ]
+}

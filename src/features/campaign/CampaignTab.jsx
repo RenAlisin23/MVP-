@@ -68,7 +68,7 @@ export default function CampaignTab({ rows, campaign, pool, corte, settings, onS
 
       {contacts.error && <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">No se pudo leer el historial de contactos: {contacts.error}</p>}
 
-      <section aria-label="Campaña y asesor" className="grid min-w-0 gap-5 xl:grid-cols-5">
+      <section aria-label="Campaña y asesor" className="grid min-w-0 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px] 2xl:grid-cols-[minmax(0,1fr)_460px]">
         <CampaignTable
           activeId={activeClient?.ID_REGISTRO}
           history={contacts.history}

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { ArrowUpRight, BadgeCheck, CheckCircle2, CircleDollarSign, HandCoins, MessageSquareReply, PhoneCall, ThumbsUp } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { tooltipStyle, useTheme } from '../../lib/theme'
+import EmptyState from '../../components/EmptyState'
 import KpiCard from '../../components/KpiCard'
 import { contactFunnel } from '../../domain/contacts'
 import { currency, formatPct, integerFormat, numberFormat } from '../../lib/format'
@@ -62,6 +63,7 @@ export default function ManagementTab({ campaign, metrics, curve, gainByProfile,
             <KpiCard detail={funnel.contacted ? `${formatPct(funnel.closed / funnel.contacted)} de los contactados` : null} icon={CheckCircle2} label="Créditos cerrados" tone="green" value={integerFormat.format(funnel.closed)} />
           </div>
           <div className="h-56 min-w-0">
+            {!funnel.contacted ? <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-200"><EmptyState message="Aún no hay contactos registrados. La tasa de respuesta por canal aparece cuando los asesores registran resultados." /></div> : (
             <ResponsiveContainer height="100%" width="100%">
               <BarChart data={funnel.byChannel} margin={{ top: 8, right: 12, bottom: 4, left: 0 }}>
                 <CartesianGrid stroke={chart.grid} strokeDasharray="3 3" vertical={false} />
@@ -71,6 +73,7 @@ export default function ManagementTab({ campaign, metrics, curve, gainByProfile,
                 <Bar dataKey="respuesta" fill={chart.primary} name="Tasa de respuesta" radius={[5, 5, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
+            )}
           </div>
         </article>
         <div className="xl:col-span-2">

@@ -1,7 +1,6 @@
 import { useId, useState } from 'react'
 import { HelpCircle } from 'lucide-react'
 
-// "?" que explica qué indica una sección o indicador. Se abre al pasar el mouse, con el teclado o con un toque.
 export default function InfoTip({ text, align = 'left' }) {
   const [open, setOpen] = useState(false)
   const id = useId()

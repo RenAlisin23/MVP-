@@ -11,7 +11,6 @@ export const PROFILES = ['Multibanco', 'Usuario de tarjeta', 'Exclusivo del banc
 export const PRODUCTS = ['Préstamo personal', 'Compra de deuda']
 
 // PROB_MODELO: salida del modelo. PROBABILIDAD: ajustada por la última respuesta del cliente (ordena la campaña).
-// Ganancia esperada de ofrecerle el crédito: probabilidad × monto sugerido × margen
 export function enrichClients(clients, marginPct, history) {
   return clients
     .map((client) => {
@@ -30,7 +29,6 @@ export function enrichClients(clients, marginPct, history) {
     .sort((a, b) => b.PROBABILIDAD - a.PROBABILIDAD)
 }
 
-// Conserva el orden de probabilidad (de mayor a menor)
 export function filterPool(rows, settings) {
   return rows.filter((row) => (
     (!settings.excludeRed || !row.RIESGO_ETICO)
@@ -63,7 +61,6 @@ export function campaignMetrics(campaign, pool, { contactCost }) {
   }
 }
 
-// Utilidad acumulada contactando al x % con mayor probabilidad vs. al azar
 export function profitCurve(pool, { contactCost }) {
   if (!pool.length) return []
   const prefix = [0]
@@ -86,7 +83,6 @@ export function gainBy(campaign, key) {
   return [...totals].map(([grupo, ganancia]) => ({ grupo, ganancia })).sort((a, b) => b.ganancia - a.ganancia)
 }
 
-// Ganancia esperada por perfil y producto (bloques del treemap), de mayor a menor
 export function gainByProfileProduct(campaign) {
   const totals = new Map()
   for (const row of campaign) {

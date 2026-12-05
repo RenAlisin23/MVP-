@@ -7,7 +7,7 @@ from sklearn.metrics import roc_auc_score
 from preparar import preparar, CATEGORICAS
 
 AQUI = Path(__file__).resolve().parent
-RAIZ = AQUI.parent
+RAIZ = AQUI.parent / "entrenamiento"
 SALIDA = AQUI / "modelo"
 SALIDA.mkdir(exist_ok=True)
 

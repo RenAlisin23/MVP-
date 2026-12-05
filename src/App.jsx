@@ -18,7 +18,6 @@ const TABS = [
   { key: 'governance', label: 'Cartera y gobernanza', short: 'Cartera', icon: ShieldCheck },
 ]
 
-// el QR del jurado abre la app con ?demo y entra directo a la demostración
 const DEMO_ON_START = new URLSearchParams(window.location.search).has('demo')
 const ghostButton = 'inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50'
 
@@ -69,7 +68,7 @@ export default function App() {
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-[var(--page)] text-slate-800">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white shadow-[0_1px_3px_rgba(15,23,42,0.06)]">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <div className="rounded-lg bg-teal-700 p-2 text-white"><BarChart3 aria-hidden="true" size={18} /></div>

@@ -1,0 +1,37 @@
+{
+  "PARAMS": {
+    "lgbm": {
+      "num_leaves": 10,
+      "min_child_samples": 39,
+      "reg_lambda": 14.270278604744394,
+      "reg_alpha": 0.005132835482839551,
+      "colsample_bytree": 0.348862141151321,
+      "subsample": 0.8672004522111263,
+      "min_split_gain": 0.8575145179683913,
+      "max_bin": 127,
+      "learning_rate": 0.02,
+      "subsample_freq": 1
+    },
+    "catboost": {
+      "learning_rate": 0.05,
+      "depth": 6,
+      "l2_leaf_reg": 3
+    },
+    "xgboost": {
+      "learning_rate": 0.02,
+      "max_depth": 6,
+      "min_child_weight": 20,
+      "subsample": 0.8,
+      "colsample_bytree": 0.6,
+      "reg_lambda": 5,
+      "max_cat_to_onehot": 1
+    }
+  },
+  "PESOS": {
+    "lgbm": 0.5,
+    "catboost": 0.3,
+    "xgboost": 0.2
+  },
+  "AUC_media": 0.714394095025292,
+  "FACTOR_ITER": 1.6
+}

@@ -27,7 +27,6 @@ function ProbabilityBar({ value }) {
   )
 }
 
-// Celular: una tarjeta por cliente en lugar de la tabla
 function ClientCard({ row, rank, reasons, history, active, onSelect }) {
   const segment = segmentOf(row.SEGMENTO)
   return (
@@ -57,14 +56,14 @@ export default function CampaignTable({
   rows, total, rank, page, pageCount, onPage, search, onSearch, reasons, history, activeId, onSelect, onExport, onDownloadAll,
 }) {
   return (
-    <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm xl:col-span-3">
-      <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+    <article className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:px-5">
         <div>
           <h2 className="flex items-center gap-1.5 text-sm font-bold text-slate-800">Campaña priorizada <InfoTip text={HELP.campaign} /></h2>
           <p className="mt-1 text-xs text-slate-500">{total.toLocaleString('es-PE')} clientes, del más probable al menos probable</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <label className="relative w-full min-w-0 sm:w-44">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap">
+          <label className="relative w-full min-w-0 sm:w-48">
             <Search aria-hidden="true" className="absolute top-2.5 left-3 text-slate-400" size={16} />
             <input
               className="w-full rounded-lg border border-slate-200 py-2 pr-3 pl-9 text-sm outline-none focus:border-teal-600 focus:ring-2 focus:ring-teal-100"
@@ -73,10 +72,10 @@ export default function CampaignTable({
               value={search}
             />
           </label>
-          <button className="inline-flex items-center gap-2 rounded-lg border border-teal-700 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-40" disabled={!total} onClick={onExport} type="button">
+          <button className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-teal-700 px-3 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-40" disabled={!total} onClick={onExport} type="button">
             <ArrowDownToLine aria-hidden="true" size={15} /> Exportar campaña
           </button>
-          <button className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" onClick={onDownloadAll} type="button">
+          <button className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50" onClick={onDownloadAll} type="button">
             <ArrowDownToLine aria-hidden="true" size={15} /> Toda la cartera
           </button>
         </div>
@@ -89,15 +88,14 @@ export default function CampaignTable({
           ))}
         </ul>
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full min-w-[820px] border-collapse text-left text-xs">
-            <thead className="bg-slate-50 text-[10px] tracking-wide text-slate-500 uppercase">
+          <table className="w-full min-w-[640px] table-fixed border-collapse text-left text-xs">
+            <colgroup><col className="w-[30%] lg:w-[24%]" /><col className="w-[18%] lg:w-[15%]" /><col /><col className="w-[22%] lg:w-[18%]" /></colgroup>
+            <thead className="bg-slate-50 text-[10px] tracking-wide whitespace-nowrap text-slate-500 uppercase">
               <tr>
-                <th className="px-4 py-3 font-semibold">#</th>
                 <th className="px-4 py-3 font-semibold">Cliente</th>
                 <th className="px-4 py-3 font-semibold"><span className="flex items-center gap-1">Probabilidad <InfoTip text={HELP.probability} /></span></th>
                 <th className="px-4 py-3 font-semibold"><span className="flex items-center gap-1">Por qué <InfoTip text={HELP.why} /></span></th>
-                <th className="px-4 py-3 text-right font-semibold">Monto sugerido</th>
-                <th className="px-4 py-3 font-semibold">Estado</th>
+                <th className="px-4 py-3 text-right font-semibold">Oferta y estado</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -106,27 +104,28 @@ export default function CampaignTable({
                 const active = row.ID_REGISTRO === activeId
                 const adjusted = row.PROBABILIDAD !== row.PROB_MODELO
                 return (
-                  <tr aria-selected={active} className={`cursor-pointer align-top transition hover:bg-teal-50/60 ${active ? 'bg-teal-50' : ''}`} key={row.ID_REGISTRO} onClick={() => onSelect(row.ID_REGISTRO)}>
-                    <td className="px-4 py-3 text-slate-400">{rank.get(row.ID_REGISTRO)}</td>
+                  <tr aria-selected={active} className={`cursor-pointer align-top transition hover:bg-slate-50 ${active ? 'bg-teal-50 shadow-[inset_3px_0_0_var(--color-teal-600)] hover:bg-teal-50' : ''}`} key={row.ID_REGISTRO} onClick={() => onSelect(row.ID_REGISTRO)}>
                     <td className="px-4 py-3">
-                      <span className="block font-bold text-slate-800">{row.ID_REGISTRO}</span>
-                      <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${segment.badge}`}>Prioridad {segment.label.toLowerCase()}</span>
-                      {row.ALERTA_FUGA && <span className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-red-600"><AlertTriangle size={11} /> Riesgo de fuga</span>}
+                      <span className="flex items-baseline gap-2 font-bold text-slate-800"><span className="w-5 shrink-0 text-[11px] font-normal text-slate-400 tabular-nums">{rank.get(row.ID_REGISTRO)}</span>{row.ID_REGISTRO}</span>
+                      <span className="mt-1 ml-7 flex flex-wrap items-center gap-1.5">
+                        <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${segment.badge}`}>Prioridad {segment.label.toLowerCase()}</span>
+                        {row.ALERTA_FUGA && <span className="flex items-center gap-1 text-[10px] font-semibold whitespace-nowrap text-red-600"><AlertTriangle size={11} /> Fuga</span>}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <ProbabilityBar value={row.PROBABILIDAD} />
-                        <span className="font-semibold text-slate-700 tabular-nums">{formatPct(row.PROBABILIDAD)}</span>
-                      </div>
+                      <span className="block font-semibold text-slate-800 tabular-nums">{formatPct(row.PROBABILIDAD)}</span>
+                      <div className="mt-1.5"><ProbabilityBar value={row.PROBABILIDAD} /></div>
                       {adjusted && <span className="mt-1 block text-[10px] text-slate-400">Modelo: {formatPct(row.PROB_MODELO)}</span>}
                     </td>
                     <td className="px-4 py-3 text-slate-600">
                       {reasons[row.ID_REGISTRO]
-                        ? <ul className="space-y-0.5">{reasons[row.ID_REGISTRO].map((reason) => <li key={reason}>{reason}</li>)}</ul>
+                        ? <ul className="space-y-0.5">{reasons[row.ID_REGISTRO].map((reason) => <li className="truncate" key={reason} title={reason}>{reason}</li>)}</ul>
                         : <span className="text-slate-300">…</span>}
                     </td>
-                    <td className="px-4 py-3 text-right text-slate-700 tabular-nums">{formatMoney(row.MONTO_SUGERIDO)}</td>
-                    <td className="px-4 py-3"><Status history={history.get(row.ID_REGISTRO)} /></td>
+                    <td className="px-4 py-3 text-right">
+                      <span className="block font-semibold text-slate-800 tabular-nums">{formatMoney(row.MONTO_SUGERIDO)}</span>
+                      <span className="mt-1 block"><Status history={history.get(row.ID_REGISTRO)} /></span>
+                    </td>
                   </tr>
                 )
               })}
